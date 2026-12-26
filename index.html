@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>ENGINEX – 3D Motor Simülasyonu</title>
+<meta name="claude:search" content="ENGINEX: interaktif 3D motor ve araç eğitimi; benzin, dizel, LPG ve elektrikli (Togg dahil), araç içi görünüm, motor sesi, çok dilli.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{--bg:#090d14;--pan:#111824;--line:#243044;--tx:#e7edf6;--mu:#8d9bb2;--ac:#ff8a1f;--bl:#2f9bff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select{font:inherit;color:var(--tx);background:#172132;border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer}
+button:hover,select:hover{border-color:var(--ac)}
+button.on{background:var(--ac);border-color:var(--ac);color:#150b00;font-weight:600}
+:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+.app{display:grid;height:100vh;height:100dvh;grid-template:"top top top" auto "list stage info" 1fr "list bar info" auto "foot foot foot" auto/220px minmax(0,1fr) 320px}
+header{grid-area:top;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;background:var(--pan);border-bottom:1px solid var(--line)}
+h1{font-size:21px;letter-spacing:.14em;font-weight:800}h1 b{color:var(--ac)}
+.sel{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.sel label{display:flex;flex-direction:column;font-size:11px;color:var(--mu);min-width:0}
+.sel select{padding:4px 8px;font-size:13px;max-width:100%}
+aside{background:var(--pan);overflow:auto;padding:14px;min-width:0}
+#list{grid-area:list;border-inline-end:1px solid var(--line)}
+#list button{display:block;width:100%;text-align:start;margin-bottom:5px;font-size:13px;padding:5px 9px}
+#info{grid-area:info;border-inline-start:1px solid var(--line)}
+h2{font-size:18px;margin-bottom:8px;line-height:1.3}h3{font-size:12px;color:var(--mu);font-weight:600;margin:0 0 8px}
+#desc{white-space:pre-line}
+.spec{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+.spec div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.spec span{color:var(--mu)}
+.note{color:var(--mu);font-size:12px;margin-top:14px}
+#stage{grid-area:stage;position:relative;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1c2942,#090d14 70%)}
+canvas{display:block;touch-action:none}
+#tip{position:absolute;pointer-events:none;background:#000d;border:1px solid var(--ac);border-radius:6px;padding:3px 9px;font-size:13px;display:none;white-space:nowrap;z-index:2}
+#hint{position:absolute;left:12px;top:10px;right:12px;color:var(--mu);font-size:12px;pointer-events:none}
+#err{position:absolute;inset:0;display:none;place-content:center;text-align:center;padding:24px}
+#bar{grid-area:bar;padding:10px 14px;background:var(--pan);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row .sp{margin-inline-start:auto}
+#strokes{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#strokes button{font-size:13px;padding:6px 4px;border-bottom-width:3px}
+#stxt{font-size:13px;color:var(--mu);min-height:39px}
+input[type=range]{accent-color:var(--ac);width:120px}
+footer{grid-area:foot;padding:7px 16px;border-top:1px solid var(--line);font-size:12px;color:var(--mu);text-align:center}
+.ig{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;vertical-align:middle;margin-inline-start:8px}.ig a{color:var(--tx);text-decoration:none;font-weight:600;font-size:15px}.ig a:last-child:hover{text-decoration:underline}
+.ig .igi{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;color:#fff;font-size:21px;background:radial-gradient(circle at 30% 107%,#fdf497 0,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285aeb 90%)}
+#bGas{background:#2a1c10;border:2px solid var(--ac);color:var(--ac);font-weight:800;padding:11px 22px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bGas.down{background:var(--ac);color:#150b00;transform:translateY(2px)}
+#bar #rpm{flex:1 1 130px}
+.sw{width:32px;height:32px;min-width:0;padding:0;border-radius:50%;border:2px solid #4a5670}.sw.on,.sw.on:hover{border-color:var(--ac);box-shadow:0 0 0 2px var(--ac)}
+#stage{overflow:hidden}
+#labels button{position:absolute;transform:translate(-11px,-11px);display:flex;align-items:center;gap:6px;min-width:0;min-height:0;padding:0;background:none;border:0;z-index:3;color:#fff}
+#labels b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--bl);color:#04101f;font-size:12px;border:2px solid #fff;box-shadow:0 1px 6px #000}
+#labels span{display:none;background:#0c1220ee;border:1px solid var(--ac);border-radius:7px;padding:3px 8px;font-size:13px;white-space:nowrap}
+#labels button.on{z-index:4}#labels button.on b{background:var(--ac)}#labels button.on span,#labels button:hover span{display:block}
+#labels button:hover{background:none;border:0;z-index:5}
+#hint.warn{color:var(--ac);font-weight:700}
+#labels.schema button{transform:translate(-50%,-50%);flex-direction:column;gap:2px}
+#labels.schema span{display:block;white-space:normal;width:max-content;max-width:104px;line-height:1.15;font-size:11.5px;padding:2px 5px;border-color:#34425c;text-align:center}
+#labels.schema button.on span{border-color:var(--ac);background:var(--ac);color:#150b00}
+#labels.schema b{width:20px;height:20px;font-size:11px}
+@media(max-width:860px){#stage.schema{height:auto!important;min-height:640px!important}#labels.schema span{font-size:10.5px;max-width:96px}}
+.tacho{flex:1;min-width:90px;height:8px;border-radius:4px;background:#1c2636;overflow:hidden}.tacho i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f9bff,#35d06a,#ffd23a,#ff4a3a);background-size:100% 100%}
+#bCar{border-color:var(--bl)}#bCar.on{background:var(--bl);border-color:var(--bl);color:#04101f}
+@media(max-width:860px){
+ .app{display:flex;flex-direction:column;height:auto}
+ header{padding:8px 10px}.sel{margin:0;width:100%;display:grid;grid-template-columns:repeat(3,1fr)}
+ #stage{order:1;height:52vh;height:52svh;min-height:300px}#bar{order:2}#info{order:3;border:0;overflow:visible}
+ #list{order:4;border:0;border-top:1px solid var(--line)}#list div{display:flex;flex-wrap:wrap;gap:5px}#list button{width:auto;margin:0}
+ footer{order:5}header{order:0}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="app">
+<header>
+ <h1>ENGINE<b>X</b></h1>
+ <div class="sel">
+  <label><span data-t="lang"></span><select id="sLang"></select></label>
+  <label><span data-t="fuel"></span><select id="sFuel"></select></label>
+  <label><span data-t="brand"></span><select id="sBrand"></select></label>
+  <label><span data-t="model"></span><select id="sModel"></select></label>
+  <label><span data-t="year"></span><select id="sYear"></select></label>
+ </div>
+</header>
+<aside id="list"><h3 data-t="parts"></h3><div id="plist"></div></aside>
+<main id="stage"><div id="hint" data-t="hint"></div><div id="tip"></div><div id="labels"></div><div id="err">3D görünüm yüklenemedi. İnternet bağlantınızı kontrol edip güncel bir tarayıcıyla tekrar deneyin.</div></main>
+<section id="bar">
+ <div class="row">
+  <button id="bStart"></button><button id="bCar"></button><button id="bHood"></button><button id="bXray" class="on"></button><button id="bSound" class="on"></button><button id="bSlow"></button><button id="bReset" data-t="reset"></button>
+ </div>
+ <div class="row" id="colors"></div>
+ <div class="row">
+  <button id="bGas"><span id="gasTx"></span></button>
+  <strong id="rpmTx" dir="ltr"></strong><span class="tacho" dir="ltr"><i id="tach"></i></span>
+  <input id="rpm" type="range" step="10" aria-label="rpm">
+ </div>
+ <div class="row"><span data-t="gear"></span><span id="gears" class="row"></span></div>
+ <div id="strokes"></div>
+ <div id="stxt"></div>
+</section>
+<aside id="info" aria-live="polite">
+ <h2 id="title"></h2><p id="desc"></p>
+ <div class="spec" id="spec"></div>
+ <p class="note" id="note"></p>
+</aside>
+<footer><span data-t="foot"></span> <span class="ig" dir="ltr"><a class="igi" href="https://instagram.com/Vonkaganek" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a><a href="https://instagram.com/Vonkaganek" target="_blank" rel="noopener">@Vonkaganek</a></span></footer>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ---------- Diller ---------- */
+// ui sırası: lang,fuel,brand,model,year,parts,hint,start,stop,xray,sound,reset,gear,note,foot,all,petrol,diesel,lpg,layout,asp,turbo,na,drive,belt,chain,order,slow,inline,v
+const UIK='lang fuel brand model year parts hint start stop xray sound reset gear note foot all petrol diesel lpg layout asp turbo na drive belt chain order slow inline v err code disp bore valves inj direct port ev gas carview engview power battery wd fwd rwd awd evdesc carnote hood hoodnote indirect'.split(' ');
+const PK='block head cover liner piston rings pin rod crank flywheel valveIn valveEx cam timing injector spark glow rail lpg intake exhaust turbo pan oilpump waterpump alternator clutch gearIn lay gearOut synchro shaft drive stator rotor inverter reducer battery body chassis wheel brake susp diff axle radiator steering seat tank emotor hengine hbatt hfuse hbrake hservo hcool hwash hoil hdip hpsf hair hfuelf hcoil hlpg hfan'.split(' ');
+const L={
+tr:{name:'Türkçe',
+ui:['Dil','Yakıt','Marka','Model','Yıl','Parçalar','Döndürmek için sürükleyin, yakınlaştırmak için tekerlek veya iki parmak. Bilgi için parçaya dokunun.','▶ Marşa bas','■ Durdur','Röntgen','Ses','Görünümü sıfırla','Vites','Model öğretim amaçlı ve sadeleştirilmiştir (silindir başına 2 supap). Belirli bir aracın birebir kopyası değildir.','İstek ve önerileriniz için yazın','Tüm yakıtlar','Benzin','Dizel','LPG','Silindir dizilimi','Hava beslemesi','Turbo','Atmosferik','Zamanlama','Triger kayışı','Zincir','Ateşleme sırası','Ağır çekim gösterim','Sıralı','V'],
+st:['1. Emme','2. Sıkıştırma','3. Ateşleme','4. Egzoz'],
+sd:['Emme supabı açılır, piston aşağı inerek silindire temiz hava (benzinli ve LPG’li motorda karışım) çeker.','İki supap kapalıdır. Piston yukarı çıkarak havayı sıkıştırır, sıcaklık yükselir.','Dizelde püskürtülen yakıt sıcak havada kendiliğinden tutuşur; benzinli ve LPG’lide buji ateşler. Genleşen gaz pistonu iter.','Egzoz supabı açılır, yükselen piston yanmış gazları dışarı atar.'],
+p:[['Motor bloğu','Motorun ana gövdesidir. Silindirleri ve krank yataklarını taşır; içinden soğutma suyu ve yağ kanalları geçer.'],['Silindir kapağı','Silindirlerin üstünü kapatır. Yanma odasını, emme–egzoz kanallarını, supapları ve eksantrik millerini barındırır.'],['Supap kapağı','Üstteki supap mekanizmasını korur ve yağın dışarı sıçramasını önler.'],['Silindir gömleği','Pistonun içinde kaydığı hassas yüzeydir. Isıyı bloğa iletir.'],['Piston','Yanma basıncını alıp aşağı doğru harekete çevirir.'],['Segmanlar','Üstteki ikisi yanma gazını sızdırmaz tutar, alttaki fazla yağı sıyırır.'],['Piston pimi','Pistonu biyel koluna mafsallı olarak bağlar.'],['Biyel kolu','Pistonun git-gel hareketini krank miline aktarır.'],['Krank mili','Git-gel hareketini dönme hareketine çevirir. Karşı ağırlıklar titreşimi dengeler.'],['Volan','Dönme enerjisini depolayıp devri yumuşatır. Marş motoru dişlisinden onu çevirir.'],['Emme supabı','Emme zamanında açılarak silindire hava girmesini sağlar.'],['Egzoz supabı','Egzoz zamanında açılarak yanmış gazları dışarı bırakır. Çok yüksek sıcaklığa dayanır.'],['Eksantrik mili','Üzerindeki kamlar supapları doğru anda açar. Krank milinin yarı hızında döner.'],['Triger sistemi','Krank milinin hareketini eksantrik millerine eşzamanlı aktarır. Koparsa pistonla supaplar çarpışabilir.'],['Enjektör','Yakıtı çok yüksek basınçla ince zerreler halinde püskürtür.'],['Buji','Sıkışmış karışımı elektrik kıvılcımıyla ateşler.'],['Kızdırma bujisi','Soğuk havada dizel motorun ilk çalışmasını kolaylaştırmak için yanma odasını ısıtır.'],['Yakıt rayı','Basınçlı yakıtı depolayıp enjektörlere eşit dağıtır.'],['LPG rayı','Buharlaştırılmış LPG’yi emme kanallarına dağıtan enjektör hattıdır.'],['Emme manifoldu','Temiz havayı silindirlere eşit dağıtır.'],['Egzoz manifoldu','Silindirlerden çıkan sıcak gazları toplar; turbolu motorda türbine yönlendirir.'],['Turboşarj','Egzoz gazı türbini çevirir, aynı mildeki kompresör emme havasını sıkıştırır. Böylece daha fazla yakıt yakılıp daha fazla güç alınır.'],['Karter','Motor yağının toplandığı alt haznedir; yağın soğumasına da yardım eder.'],['Yağ pompası','Karterdeki yağı basınçla yataklara ve hareketli parçalara gönderir.'],['Devirdaim (su pompası)','Soğutma suyunu blok, kapak ve radyatör arasında dolaştırır.'],['Alternatör','Krank kasnağından kayışla döner; elektrik üretip aküyü şarj eder.'],['Debriyaj','Motor ile şanzıman arasındaki bağlantıyı keser veya birleştirir.'],['Giriş mili dişlisi','Motordan gelen hareketi grup miline aktarır.'],['Grup mili','Üzerindeki dişlilerle hareketi çıkış milindeki vites dişlilerine taşır.'],['Vites dişlileri','Farklı çaplardaki dişli çiftleri hız ve tork oranını belirler. Seçilmeyen dişliler mil üzerinde boşta döner.'],['Senkromeç','Seçilen dişlinin hızını mille eşitleyip dişliyi mile kilitler.'],['Çıkış mili','Seçili vitesin hareketini aktarma hattına verir.'],['Aktarma mili (şaft)','Şanzımandan gelen dönüşü mafsallar üzerinden tekerlek tarafına iletir.']]},
+en:{name:'English',
+ui:['Language','Fuel','Make','Model','Year','Parts','Drag to rotate, scroll or pinch to zoom. Tap a part for details.','▶ Start engine','■ Stop','X-ray','Sound','Reset view','Gear','A simplified teaching model (2 valves per cylinder), not an exact replica of any vehicle.','Send requests and suggestions','All fuels','Petrol','Diesel','LPG','Cylinder layout','Aspiration','Turbo','Naturally aspirated','Timing drive','Belt','Chain','Firing order','Slow-motion view','Inline','V'],
+st:['1. Intake','2. Compression','3. Power','4. Exhaust'],
+sd:['The intake valve opens and the descending piston draws in air (air-fuel mixture in petrol and LPG engines).','Both valves are closed. The rising piston compresses the gas and heats it.','In a diesel the injected fuel self-ignites; petrol and LPG engines use a spark. Expanding gas drives the piston down.','The exhaust valve opens and the rising piston pushes out the burnt gas.'],
+p:[['Engine block','The main body. It holds the cylinders and crank bearings and carries coolant and oil passages.'],['Cylinder head','Closes the cylinders and houses the combustion chambers, ports, valves and camshafts.'],['Valve cover','Protects the valve gear and keeps oil inside.'],['Cylinder liner','The precise surface the piston slides in. It passes heat to the block.'],['Piston','Turns combustion pressure into downward motion.'],['Piston rings','The upper two seal combustion gas; the lower one scrapes off excess oil.'],['Wrist pin','Joins the piston to the connecting rod and lets it pivot.'],['Connecting rod','Transfers the piston’s up-and-down motion to the crankshaft.'],['Crankshaft','Converts reciprocating motion into rotation. Counterweights balance vibration.'],['Flywheel','Stores rotational energy and smooths the revs. The starter turns its ring gear.'],['Intake valve','Opens on the intake stroke to let air in.'],['Exhaust valve','Opens on the exhaust stroke to release burnt gas. It withstands very high heat.'],['Camshaft','Its lobes open the valves at the right moment. It turns at half crank speed.'],['Timing drive','Keeps the camshafts in step with the crankshaft. If it breaks, pistons and valves can collide.'],['Injector','Sprays fuel as a fine mist at very high pressure.'],['Spark plug','Ignites the compressed mixture with a spark.'],['Glow plug','Heats the chamber to help a diesel start in the cold.'],['Fuel rail','Stores pressurised fuel and feeds the injectors evenly.'],['LPG rail','Injectors that meter vaporised LPG into the intake ports.'],['Intake manifold','Distributes fresh air evenly to the cylinders.'],['Exhaust manifold','Collects hot gas from the cylinders; on turbo engines it feeds the turbine.'],['Turbocharger','Exhaust gas spins a turbine whose shaft drives a compressor. More air allows more fuel and more power.'],['Oil pan','The reservoir for engine oil; it also helps cool it.'],['Oil pump','Sends oil under pressure to bearings and moving parts.'],['Water pump','Circulates coolant through block, head and radiator.'],['Alternator','Belt-driven from the crank pulley; generates power and charges the battery.'],['Clutch','Connects or disconnects the engine and gearbox.'],['Input gear','Passes engine motion to the layshaft.'],['Layshaft','Its gears carry motion to the speed gears on the output shaft.'],['Speed gears','Gear pairs of different sizes set speed and torque. Unselected gears spin freely.'],['Synchroniser','Matches the chosen gear’s speed to the shaft and locks them together.'],['Output shaft','Delivers the selected gear’s rotation to the driveline.'],['Drive shaft','Carries rotation through joints toward the wheels.']]},
+de:{name:'Deutsch',
+ui:['Sprache','Kraftstoff','Marke','Modell','Baujahr','Teile','Ziehen zum Drehen, Mausrad oder zwei Finger zum Zoomen. Teil antippen für Details.','▶ Motor starten','■ Stopp','Röntgen','Ton','Ansicht zurücksetzen','Gang','Vereinfachtes Lehrmodell (2 Ventile je Zylinder), kein exakter Nachbau eines Fahrzeugs.','Wünsche und Vorschläge an','Alle Kraftstoffe','Benzin','Diesel','Autogas (LPG)','Zylinderanordnung','Aufladung','Turbo','Saugmotor','Steuertrieb','Zahnriemen','Steuerkette','Zündfolge','Zeitlupendarstellung','Reihe','V'],
+st:['1. Ansaugen','2. Verdichten','3. Arbeiten','4. Ausstoßen'],
+sd:['Das Einlassventil öffnet, der abwärts gehende Kolben saugt Luft an (bei Benzin und LPG ein Gemisch).','Beide Ventile sind geschlossen. Der Kolben verdichtet das Gas und erhitzt es.','Beim Diesel entzündet sich der Kraftstoff selbst, sonst zündet der Funke. Das Gas drückt den Kolben nach unten.','Das Auslassventil öffnet, der Kolben schiebt die Abgase hinaus.'],
+p:[['Motorblock','Das Grundgehäuse mit Zylindern, Kurbelwellenlagern sowie Kühl- und Ölkanälen.'],['Zylinderkopf','Schließt die Zylinder ab und enthält Brennräume, Kanäle, Ventile und Nockenwellen.'],['Ventildeckel','Schützt den Ventiltrieb und hält das Öl im Motor.'],['Zylinderlaufbuchse','Präzise Lauffläche des Kolbens, die Wärme an den Block abgibt.'],['Kolben','Wandelt den Verbrennungsdruck in eine Abwärtsbewegung um.'],['Kolbenringe','Die oberen dichten gegen Gas ab, der untere streift überschüssiges Öl ab.'],['Kolbenbolzen','Verbindet Kolben und Pleuel gelenkig.'],['Pleuel','Überträgt die Kolbenbewegung auf die Kurbelwelle.'],['Kurbelwelle','Macht aus der Hubbewegung eine Drehung. Gegengewichte mindern Schwingungen.'],['Schwungrad','Speichert Drehenergie und beruhigt den Lauf. Der Anlasser greift in seinen Zahnkranz.'],['Einlassventil','Öffnet beim Ansaugen und lässt Luft ein.'],['Auslassventil','Öffnet beim Ausstoßen und hält sehr hohen Temperaturen stand.'],['Nockenwelle','Ihre Nocken öffnen die Ventile zum richtigen Zeitpunkt. Sie dreht halb so schnell wie die Kurbelwelle.'],['Steuertrieb','Hält Nocken- und Kurbelwelle synchron. Reißt er, können Kolben und Ventile kollidieren.'],['Einspritzdüse','Zerstäubt Kraftstoff unter sehr hohem Druck.'],['Zündkerze','Entzündet das Gemisch mit einem Funken.'],['Glühkerze','Heizt den Brennraum beim Kaltstart des Diesels.'],['Kraftstoffrail','Speichert den Kraftstoffdruck und versorgt die Düsen gleichmäßig.'],['LPG-Rail','Dosiert verdampftes Autogas in die Einlasskanäle.'],['Ansaugkrümmer','Verteilt Frischluft gleichmäßig auf die Zylinder.'],['Abgaskrümmer','Sammelt die heißen Abgase und leitet sie beim Turbomotor zur Turbine.'],['Turbolader','Abgas treibt eine Turbine an, die über eine Welle den Verdichter dreht. Mehr Luft bringt mehr Leistung.'],['Ölwanne','Sammelt das Motoröl und hilft, es zu kühlen.'],['Ölpumpe','Fördert Öl unter Druck zu Lagern und beweglichen Teilen.'],['Wasserpumpe','Wälzt das Kühlmittel durch Motor und Kühler um.'],['Lichtmaschine','Wird per Riemen angetrieben und lädt die Batterie.'],['Kupplung','Trennt oder verbindet Motor und Getriebe.'],['Eingangszahnrad','Gibt die Motordrehung an die Vorgelegewelle weiter.'],['Vorgelegewelle','Ihre Räder treiben die Gangräder auf der Ausgangswelle an.'],['Gangräder','Unterschiedlich große Radpaare bestimmen Drehzahl und Drehmoment. Nicht gewählte laufen lose mit.'],['Synchronring','Gleicht die Drehzahl an und kuppelt das gewählte Rad mit der Welle.'],['Ausgangswelle','Gibt die Drehung des gewählten Gangs an den Antrieb weiter.'],['Gelenkwelle','Überträgt die Drehung über Gelenke zu den Rädern.']]},
+ru:{name:'Русский',
+ui:['Язык','Топливо','Марка','Модель','Год','Детали','Тяните для вращения, колесо или щипок для масштаба. Нажмите на деталь.','▶ Запустить','■ Остановить','Рентген','Звук','Сбросить вид','Передача','Упрощённая учебная модель (2 клапана на цилиндр), не точная копия конкретного автомобиля.','Пожелания и предложения','Всё топливо','Бензин','Дизель','Газ (LPG)','Схема цилиндров','Наддув','Турбо','Атмосферный','Привод ГРМ','Ремень','Цепь','Порядок работы','Замедленный показ','Рядный','V'],
+st:['1. Впуск','2. Сжатие','3. Рабочий ход','4. Выпуск'],
+sd:['Впускной клапан открыт, поршень идёт вниз и засасывает воздух (в бензиновом и газовом двигателе — смесь).','Оба клапана закрыты. Поршень сжимает заряд, и тот нагревается.','В дизеле топливо самовоспламеняется, в бензиновом и газовом его поджигает искра. Газы толкают поршень вниз.','Выпускной клапан открыт, поршень выталкивает отработавшие газы.'],
+p:[['Блок цилиндров','Основа двигателя: цилиндры, опоры коленвала, каналы охлаждения и смазки.'],['Головка блока','Закрывает цилиндры; в ней камеры сгорания, каналы, клапаны и распредвалы.'],['Клапанная крышка','Защищает клапанный механизм и удерживает масло.'],['Гильза цилиндра','Точная поверхность скольжения поршня, отводит тепло в блок.'],['Поршень','Преобразует давление сгорания в движение вниз.'],['Поршневые кольца','Верхние уплотняют газы, нижнее снимает лишнее масло.'],['Поршневой палец','Шарнирно соединяет поршень с шатуном.'],['Шатун','Передаёт движение поршня коленвалу.'],['Коленчатый вал','Превращает возвратно-поступательное движение во вращение. Противовесы гасят вибрацию.'],['Маховик','Накапливает энергию и сглаживает обороты. Стартер крутит его зубчатый венец.'],['Впускной клапан','Открывается на такте впуска и пропускает воздух.'],['Выпускной клапан','Открывается на такте выпуска, выдерживает очень высокую температуру.'],['Распределительный вал','Кулачки открывают клапаны вовремя. Вращается вдвое медленнее коленвала.'],['Привод ГРМ','Синхронизирует распредвалы с коленвалом. При обрыве поршни могут встретиться с клапанами.'],['Форсунка','Распыляет топливо под очень высоким давлением.'],['Свеча зажигания','Поджигает смесь искрой.'],['Свеча накаливания','Прогревает камеру при холодном пуске дизеля.'],['Топливная рампа','Держит давление и равномерно питает форсунки.'],['Газовая рампа','Дозирует испарённый газ во впускные каналы.'],['Впускной коллектор','Равномерно распределяет воздух по цилиндрам.'],['Выпускной коллектор','Собирает горячие газы; в турбомоторе подаёт их на турбину.'],['Турбокомпрессор','Газы крутят турбину, а она через вал — компрессор. Больше воздуха — больше мощности.'],['Поддон картера','Резервуар моторного масла, помогает его охлаждать.'],['Масляный насос','Подаёт масло под давлением к подшипникам и деталям.'],['Водяной насос','Прокачивает охлаждающую жидкость через двигатель и радиатор.'],['Генератор','Приводится ремнём и заряжает аккумулятор.'],['Сцепление','Соединяет или разъединяет двигатель и коробку.'],['Шестерня первичного вала','Передаёт вращение на промежуточный вал.'],['Промежуточный вал','Его шестерни вращают шестерни передач на вторичном валу.'],['Шестерни передач','Пары разного размера задают скорость и крутящий момент. Невыбранные вращаются свободно.'],['Синхронизатор','Выравнивает скорости и блокирует выбранную шестерню на валу.'],['Вторичный вал','Отдаёт вращение выбранной передачи на трансмиссию.'],['Карданный вал','Передаёт вращение через шарниры к колёсам.']]},
+az:{name:'Azərbaycan',
+ui:['Dil','Yanacaq','Marka','Model','İl','Hissələr','Fırlatmaq üçün sürüşdürün, yaxınlaşdırmaq üçün təkər və ya iki barmaq. Məlumat üçün hissəyə toxunun.','▶ Mühərriki işə sal','■ Dayandır','Rentgen','Səs','Görünüşü sıfırla','Ötürmə','Tədris üçün sadələşdirilmiş modeldir (hər silindrdə 2 klapan), konkret avtomobilin eynisi deyil.','İstək və təklifləriniz üçün yazın','Bütün yanacaqlar','Benzin','Dizel','Qaz (LPG)','Silindr düzülüşü','Hava təchizatı','Turbo','Atmosfer','Qazpaylama ötürməsi','Qayış','Zəncir','Alışma ardıcıllığı','Yavaş göstəriş','Sıralı','V'],
+st:['1. Sorma','2. Sıxma','3. İş gedişi','4. Xaricetmə'],
+sd:['Giriş klapanı açılır, porşen aşağı enərək hava (benzin və qaz mühərrikində qarışıq) sorur.','Hər iki klapan bağlıdır. Porşen yuxarı qalxaraq qazı sıxır və qızdırır.','Dizeldə yanacaq öz-özünə alışır, benzin və qazda qığılcım yandırır. Genişlənən qaz porşeni aşağı itələyir.','Çıxış klapanı açılır, porşen yanmış qazları xaricə çıxarır.'],
+p:[['Mühərrik bloku','Əsas gövdədir: silindrləri, dirsəkli val yastıqlarını, soyutma və yağ kanallarını daşıyır.'],['Silindr başlığı','Silindrləri üstdən bağlayır; yanma kameraları, klapanlar və paylayıcı vallar buradadır.'],['Klapan qapağı','Klapan mexanizmini qoruyur və yağı içəridə saxlayır.'],['Silindr gilizi','Porşenin sürüşdüyü dəqiq səthdir, istiliyi bloka ötürür.'],['Porşen','Yanma təzyiqini aşağı hərəkətə çevirir.'],['Porşen halqaları','Üstdəkilər qazı kipləşdirir, altdakı artıq yağı sıyırır.'],['Porşen barmağı','Porşeni sürgü qoluna oynaq birləşdirir.'],['Sürgü qolu','Porşenin hərəkətini dirsəkli vala ötürür.'],['Dirsəkli val','Gedib-gəlmə hərəkətini fırlanmaya çevirir. Əks yüklər titrəməni azaldır.'],['Nazim çarx','Fırlanma enerjisini toplayır və dövrü hamarlayır.'],['Giriş klapanı','Sorma taktında açılıb havanı buraxır.'],['Çıxış klapanı','Xaricetmə taktında açılır və çox yüksək istiliyə dözür.'],['Paylayıcı val','Yumruqcuqları klapanları vaxtında açır. Dirsəkli valın yarı sürəti ilə fırlanır.'],['Qazpaylama ötürməsi','Valları eyni vaxtda işlədir. Qırılarsa porşen klapana dəyə bilər.'],['Forsunka','Yanacağı çox yüksək təzyiqlə püskürdür.'],['Alışdırma şamı','Qarışığı qığılcımla yandırır.'],['Közərmə şamı','Soyuq havada dizelin işə düşməsini asanlaşdırır.'],['Yanacaq rampası','Təzyiqli yanacağı forsunkalara bərabər paylayır.'],['Qaz rampası','Buxarlanmış qazı giriş kanallarına verir.'],['Giriş kollektoru','Təmiz havanı silindrlərə paylayır.'],['Çıxış kollektoru','İsti qazları toplayır, turbolu mühərrikdə turbinə yönəldir.'],['Turbokompressor','Qazlar turbini, turbin isə kompressoru fırladır. Çox hava daha çox güc deməkdir.'],['Karter','Mühərrik yağının toplandığı aşağı çəndir.'],['Yağ nasosu','Yağı təzyiqlə hərəkətli hissələrə göndərir.'],['Su nasosu','Soyutma mayesini mühərrik və radiatorda dövr etdirir.'],['Generator','Qayışla fırlanır və akkumulyatoru doldurur.'],['İlişmə muftası','Mühərriklə sürətlər qutusunu birləşdirir və ya ayırır.'],['Giriş valı dişlisi','Hərəkəti aralıq vala ötürür.'],['Aralıq val','Dişliləri çıxış valındakı ötürmə dişlilərini fırladır.'],['Ötürmə dişliləri','Müxtəlif ölçülü cütlər sürət və momenti təyin edir. Seçilməyənlər boş fırlanır.'],['Sinxronizator','Sürətləri bərabərləşdirib seçilən dişlini vala kilidləyir.'],['Çıxış valı','Seçilmiş ötürmənin fırlanmasını ötürür.'],['Kardan valı','Fırlanmanı oynaqlar vasitəsilə təkərlərə tərəf aparır.']]}
+};
+
+/* ---------- Ek diller ---------- */
+// ek arayüz sırası: err,code,disp,bore,valves,inj,direct,port
+const NOTE_I=UIK.indexOf('note');
+const EXTRA={
+tr:['Silindir sayısı, çap, strok, supap sayısı, enjeksiyon tipi ve ateşleme sırası gerçek motora göredir. Dış gövde şekilleri sadeleştirilmiştir; üretici çiziminin kopyası değildir.','3D görünüm yüklenemedi. Güncel bir tarayıcıyla tekrar deneyin.','Motor kodu','Hacim','Çap × strok','Supap sistemi','Enjeksiyon','Direkt (silindir içine)','Port (emme kanalına)'],
+en:['Cylinder count, bore, stroke, valve count, injection type and firing order follow the real engine. Outer shapes are simplified, not a copy of manufacturer drawings.','The 3D view could not load. Try an up-to-date browser.','Engine code','Displacement','Bore × stroke','Valvetrain','Injection','Direct (into cylinder)','Port (into intake)'],
+de:['Zylinderzahl, Bohrung, Hub, Ventilzahl, Einspritzart und Zündfolge entsprechen dem echten Motor. Die Außenformen sind vereinfacht und keine Kopie von Herstellerzeichnungen.','Die 3D-Ansicht konnte nicht geladen werden. Bitte aktuellen Browser verwenden.','Motorkennung','Hubraum','Bohrung × Hub','Ventiltrieb','Einspritzung','Direkt (in den Zylinder)','Saugrohr (in den Ansaugkanal)'],
+ru:['Число цилиндров, диаметр, ход, число клапанов, тип впрыска и порядок работы соответствуют настоящему двигателю. Внешние формы упрощены и не копируют заводские чертежи.','Не удалось загрузить 3D. Попробуйте современный браузер.','Код двигателя','Объём','Диаметр × ход','Клапанный механизм','Впрыск','Непосредственный','Распределённый (во впуск)'],
+az:['Silindr sayı, diametr, gediş, klapan sayı, püskürtmə növü və alışma ardıcıllığı real mühərrikə uyğundur. Xarici formalar sadələşdirilib, istehsalçı cizgilərinin surəti deyil.','3D görünüş yüklənmədi. Müasir brauzerlə yenidən cəhd edin.','Mühərrik kodu','Həcm','Diametr × gediş','Klapan sistemi','Püskürtmə','Birbaşa (silindrə)','Port (giriş kanalına)']
+};
+for(const k in EXTRA){const [note,...rest]=EXTRA[k];L[k].ui[NOTE_I]=note;L[k].ui.push(...rest)}
+function addLang(k,name,ui,st,sd,p){L[k]={name,ui:ui.split('|'),st:st.split('|'),sd:sd.split('|'),p:p.trim().split('\n').map(l=>l.split('~'))}}
+
+addLang('cs','Čeština',
+'Jazyk|Palivo|Značka|Model|Rok|Díly|Tažením otáčíte, kolečkem nebo dvěma prsty přibližujete. Klepněte na díl.|▶ Nastartovat|■ Zastavit|Rentgen|Zvuk|Obnovit pohled|Převod|Počet válců, vrtání, zdvih, počet ventilů, vstřikování a pořadí zapalování odpovídají skutečnému motoru. Vnější tvary jsou zjednodušené.|Přání a návrhy pište sem|Všechna paliva|Benzín|Nafta|LPG|Uspořádání válců|Plnění|Turbo|Atmosférický|Pohon rozvodů|Řemen|Řetěz|Pořadí zapalování|Zpomalené zobrazení|Řadový|V|3D zobrazení se nenačetlo. Zkuste aktuální prohlížeč.|Kód motoru|Objem|Vrtání × zdvih|Ventilový rozvod|Vstřikování|Přímé (do válce)|Nepřímé (do sání)',
+'1. Sání|2. Komprese|3. Expanze|4. Výfuk',
+'Sací ventil se otevře a klesající píst nasává vzduch (u benzínu a LPG směs).|Oba ventily jsou zavřené. Píst stlačuje plyn a ten se zahřívá.|U nafty se vstříknuté palivo samo vznítí, jinak ho zapálí jiskra. Plyn tlačí píst dolů.|Výfukový ventil se otevře a píst vytlačí spaliny.',
+`Blok motoru~Základní těleso s válci, ložisky klikového hřídele a kanály chlazení a oleje.
+Hlava válců~Uzavírá válce a nese spalovací prostory, kanály, ventily a vačkové hřídele.
+Víko ventilů~Chrání ventilový rozvod a udržuje olej uvnitř.
+Vložka válce~Přesná kluzná plocha pístu, která odvádí teplo do bloku.
+Píst~Mění tlak hoření na pohyb dolů.
+Pístní kroužky~Horní těsní plyny, spodní stírá přebytečný olej.
+Pístní čep~Kloubově spojuje píst s ojnicí.
+Ojnice~Přenáší pohyb pístu na klikový hřídel.
+Klikový hřídel~Mění posuvný pohyb na otáčivý. Protizávaží tlumí vibrace.
+Setrvačník~Ukládá energii a vyhlazuje chod. Startér otáčí jeho ozubeným věncem.
+Sací ventil~Otevírá se při sání a pouští vzduch dovnitř.
+Výfukový ventil~Otevírá se při výfuku a snáší velmi vysoké teploty.
+Vačkový hřídel~Vačky otevírají ventily ve správný okamžik. Točí se poloviční rychlostí.
+Rozvodový mechanismus~Synchronizuje vačkový hřídel s klikovým. Při přetržení může dojít ke kolizi pístů s ventily.
+Vstřikovač~Rozprašuje palivo pod vysokým tlakem.
+Zapalovací svíčka~Zapálí směs jiskrou.
+Žhavicí svíčka~Ohřívá spalovací prostor při studeném startu nafťového motoru.
+Palivová lišta~Drží tlak paliva a rozvádí ho ke vstřikovačům.
+Lišta LPG~Dávkuje odpařené LPG do sacích kanálů.
+Sací potrubí~Rozvádí čerstvý vzduch do válců.
+Výfukové svody~Sbírají horké spaliny a u přeplňovaných motorů je vedou na turbínu.
+Turbodmychadlo~Spaliny točí turbínu, která pohání kompresor. Více vzduchu znamená více výkonu.
+Olejová vana~Zásobník motorového oleje, pomáhá ho i chladit.
+Olejové čerpadlo~Tlačí olej k ložiskům a pohyblivým dílům.
+Vodní čerpadlo~Zajišťuje oběh chladicí kapaliny motorem a chladičem.
+Alternátor~Poháněn řemenem, dobíjí baterii.
+Spojka~Spojuje nebo rozpojuje motor a převodovku.
+Vstupní kolo~Přenáší otáčky motoru na předlohový hřídel.
+Předlohový hřídel~Jeho kola pohánějí převodová kola na výstupním hřídeli.
+Převodová kola~Dvojice různých velikostí určují otáčky a točivý moment. Nezařazená se volně protáčejí.
+Synchronizace~Srovná otáčky a spojí zvolené kolo s hřídelem.
+Výstupní hřídel~Předává otáčení zařazeného stupně dál.
+Kloubový hřídel~Přenáší otáčení přes klouby směrem ke kolům.`);
+
+addLang('ja','日本語',
+'言語|燃料|メーカー|モデル|年式|部品|ドラッグで回転、ホイールやピンチで拡大。部品をタップすると説明が出ます。|▶ エンジン始動|■ 停止|透視表示|サウンド|視点をリセット|ギア|気筒数、ボア、ストローク、バルブ数、噴射方式、点火順序は実際のエンジンに基づきます。外形は簡略化しています。|ご要望・ご提案はこちら|すべての燃料|ガソリン|ディーゼル|LPG|気筒配列|吸気方式|ターボ|自然吸気|カム駆動|ベルト|チェーン|点火順序|スロー表示|直列|V型|3D表示を読み込めませんでした。最新のブラウザでお試しください。|エンジン型式|排気量|ボア × ストローク|動弁機構|燃料噴射|筒内直接噴射|ポート噴射',
+'1. 吸気|2. 圧縮|3. 燃焼|4. 排気',
+'吸気バルブが開き、下がるピストンが空気（ガソリン・LPG車では混合気）を吸い込みます。|両方のバルブが閉じ、上がるピストンがガスを圧縮して温度が上がります。|ディーゼルは噴射した燃料が自己着火し、ガソリン・LPG車は火花で点火します。膨張したガスがピストンを押し下げます。|排気バルブが開き、上がるピストンが燃焼ガスを押し出します。',
+`シリンダーブロック~エンジンの本体。シリンダーとクランク軸受を支え、冷却水と油の通路があります。
+シリンダーヘッド~シリンダーの上をふさぎ、燃焼室、ポート、バルブ、カムシャフトを収めます。
+ヘッドカバー~動弁機構を保護し、オイルの飛散を防ぎます。
+シリンダーライナー~ピストンが摺動する精密な面で、熱をブロックに伝えます。
+ピストン~燃焼圧力を下向きの運動に変えます。
+ピストンリング~上の2本はガスを密封し、下の1本は余分な油をかき落とします。
+ピストンピン~ピストンとコンロッドを回転できるように連結します。
+コンロッド~ピストンの往復運動をクランクシャフトに伝えます。
+クランクシャフト~往復運動を回転に変えます。カウンターウェイトが振動を抑えます。
+フライホイール~回転エネルギーを蓄えて回転を滑らかにします。始動時はスターターが回します。
+吸気バルブ~吸気行程で開き、空気を取り込みます。
+排気バルブ~排気行程で開き、燃焼ガスを出します。非常な高温に耐えます。
+カムシャフト~カムが適切な時期にバルブを開きます。クランクの半分の速さで回ります。
+タイミング機構~カムシャフトをクランクと同期させます。切れるとピストンとバルブが衝突することがあります。
+インジェクター~燃料を高圧で霧状に噴射します。
+点火プラグ~火花で混合気に点火します。
+グロープラグ~寒いときに燃焼室を温め、ディーゼルの始動を助けます。
+フューエルレール~加圧した燃料を蓄え、各インジェクターに配ります。
+LPGレール~気化したLPGを吸気ポートに供給します。
+インテークマニホールド~新鮮な空気を各気筒に均等に配ります。
+エキゾーストマニホールド~高温の排気を集め、ターボ車ではタービンに導きます。
+ターボチャージャー~排気でタービンを回し、同軸のコンプレッサーで空気を圧縮して出力を高めます。
+オイルパン~エンジンオイルをためる部分で、冷却にも役立ちます。
+オイルポンプ~軸受や可動部に油を圧送します。
+ウォーターポンプ~冷却水をエンジンとラジエーターに循環させます。
+オルタネーター~ベルトで駆動され、バッテリーを充電します。
+クラッチ~エンジンと変速機をつないだり切ったりします。
+インプットギア~エンジンの回転をカウンターシャフトに伝えます。
+カウンターシャフト~出力軸の各変速ギアに回転を伝えます。
+変速ギア~大きさの違う組み合わせで速度とトルクを決めます。選ばれていないギアは空転します。
+シンクロメッシュ~回転を合わせ、選んだギアを軸に固定します。
+アウトプットシャフト~選択したギアの回転を駆動系に送ります。
+プロペラシャフト~ジョイントを介して回転を車輪側へ伝えます。`);
+
+addLang('uk','Українська',
+'Мова|Паливо|Марка|Модель|Рік|Деталі|Тягніть для обертання, колесо або щипок для масштабу. Торкніться деталі.|▶ Запустити|■ Зупинити|Рентген|Звук|Скинути вид|Передача|Кількість циліндрів, діаметр, хід, кількість клапанів, тип впорскування та порядок роботи відповідають справжньому двигуну. Зовнішні форми спрощені.|Пропозиції та побажання|Усе паливо|Бензин|Дизель|Газ (LPG)|Схема циліндрів|Наддув|Турбо|Атмосферний|Привід ГРМ|Ремінь|Ланцюг|Порядок роботи|Уповільнений показ|Рядний|V|Не вдалося завантажити 3D. Спробуйте сучасний браузер.|Код двигуна|Обʼєм|Діаметр × хід|Клапанний механізм|Впорскування|Безпосереднє|Розподілене (у впуск)',
+'1. Впуск|2. Стиск|3. Робочий хід|4. Випуск',
+'Впускний клапан відкритий, поршень іде вниз і всмоктує повітря (у бензиновому та газовому двигуні — суміш).|Обидва клапани закриті. Поршень стискає заряд, і той нагрівається.|У дизелі паливо самозаймається, в інших його підпалює іскра. Гази штовхають поршень униз.|Випускний клапан відкритий, поршень виштовхує відпрацьовані гази.',
+`Блок циліндрів~Основа двигуна: циліндри, опори колінвала, канали охолодження та мащення.
+Головка блока~Закриває циліндри; тут камери згоряння, канали, клапани й розподільні вали.
+Клапанна кришка~Захищає клапанний механізм і утримує оливу.
+Гільза циліндра~Точна поверхня ковзання поршня, відводить тепло в блок.
+Поршень~Перетворює тиск згоряння на рух униз.
+Поршневі кільця~Верхні ущільнюють гази, нижнє знімає зайву оливу.
+Поршневий палець~Шарнірно зʼєднує поршень із шатуном.
+Шатун~Передає рух поршня колінвалу.
+Колінчастий вал~Перетворює зворотно-поступальний рух на обертання. Противаги гасять вібрацію.
+Маховик~Накопичує енергію та згладжує оберти. Стартер крутить його зубчастий вінець.
+Впускний клапан~Відкривається на впуску й пропускає повітря.
+Випускний клапан~Відкривається на випуску, витримує дуже високу температуру.
+Розподільний вал~Кулачки вчасно відкривають клапани. Обертається вдвічі повільніше за колінвал.
+Привід ГРМ~Синхронізує розподільні вали з колінвалом. Якщо порветься, поршні можуть вдарити клапани.
+Форсунка~Розпилює паливо під дуже високим тиском.
+Свічка запалювання~Підпалює суміш іскрою.
+Свічка розжарювання~Прогріває камеру під час холодного пуску дизеля.
+Паливна рампа~Тримає тиск і рівномірно живить форсунки.
+Газова рампа~Дозує випаруваний газ у впускні канали.
+Впускний колектор~Рівномірно розподіляє повітря по циліндрах.
+Випускний колектор~Збирає гарячі гази; у турбомоторі подає їх на турбіну.
+Турбокомпресор~Гази крутять турбіну, а вона — компресор. Більше повітря дає більше потужності.
+Піддон картера~Резервуар моторної оливи, допомагає її охолоджувати.
+Масляний насос~Подає оливу під тиском до підшипників і деталей.
+Водяний насос~Проганяє охолодну рідину через двигун і радіатор.
+Генератор~Приводиться ременем і заряджає акумулятор.
+Зчеплення~Зʼєднує або розʼєднує двигун і коробку.
+Шестерня первинного вала~Передає обертання на проміжний вал.
+Проміжний вал~Його шестерні обертають шестерні передач на вторинному валу.
+Шестерні передач~Пари різного розміру задають швидкість і момент. Невибрані обертаються вільно.
+Синхронізатор~Вирівнює швидкості та блокує обрану шестерню на валу.
+Вторинний вал~Віддає обертання обраної передачі далі.
+Карданний вал~Передає обертання через шарніри до коліс.`);
+
+addLang('fr','Français',
+'Langue|Carburant|Marque|Modèle|Année|Pièces|Faites glisser pour tourner, molette ou deux doigts pour zoomer. Touchez une pièce.|▶ Démarrer|■ Arrêter|Rayons X|Son|Réinitialiser la vue|Rapport|Nombre de cylindres, alésage, course, soupapes, injection et ordre d’allumage suivent le moteur réel. Les formes extérieures sont simplifiées.|Vos demandes et suggestions|Tous les carburants|Essence|Diesel|GPL|Disposition des cylindres|Alimentation en air|Turbo|Atmosphérique|Distribution|Courroie|Chaîne|Ordre d’allumage|Affichage au ralenti|En ligne|V|La vue 3D n’a pas pu se charger. Essayez un navigateur à jour.|Code moteur|Cylindrée|Alésage × course|Soupapes|Injection|Directe (dans le cylindre)|Indirecte (dans l’admission)',
+'1. Admission|2. Compression|3. Détente|4. Échappement',
+'La soupape d’admission s’ouvre et le piston descendant aspire l’air (le mélange en essence et GPL).|Les deux soupapes sont fermées. Le piston comprime le gaz et l’échauffe.|En diesel le carburant s’enflamme seul, sinon l’étincelle l’allume. Les gaz repoussent le piston.|La soupape d’échappement s’ouvre et le piston chasse les gaz brûlés.',
+`Bloc moteur~Le corps principal : cylindres, paliers du vilebrequin et circuits d’eau et d’huile.
+Culasse~Ferme les cylindres et abrite chambres de combustion, conduits, soupapes et arbres à cames.
+Cache-culbuteurs~Protège la distribution haute et retient l’huile.
+Chemise de cylindre~Surface précise où glisse le piston ; elle transmet la chaleur au bloc.
+Piston~Transforme la pression de combustion en mouvement vers le bas.
+Segments~Les deux supérieurs assurent l’étanchéité, l’inférieur racle l’huile en excès.
+Axe de piston~Relie le piston à la bielle par une articulation.
+Bielle~Transmet le mouvement du piston au vilebrequin.
+Vilebrequin~Transforme le va-et-vient en rotation. Les contrepoids limitent les vibrations.
+Volant moteur~Emmagasine l’énergie et régularise le régime. Le démarreur entraîne sa couronne.
+Soupape d’admission~S’ouvre à l’admission pour laisser entrer l’air.
+Soupape d’échappement~S’ouvre à l’échappement et résiste à de très hautes températures.
+Arbre à cames~Ses cames ouvrent les soupapes au bon moment. Il tourne à demi-vitesse.
+Distribution~Synchronise les arbres à cames et le vilebrequin. Sa rupture peut faire heurter pistons et soupapes.
+Injecteur~Pulvérise le carburant à très haute pression.
+Bougie d’allumage~Enflamme le mélange par une étincelle.
+Bougie de préchauffage~Réchauffe la chambre pour le démarrage à froid du diesel.
+Rampe d’injection~Maintient la pression et alimente les injecteurs.
+Rampe GPL~Dose le GPL vaporisé dans les conduits d’admission.
+Collecteur d’admission~Répartit l’air frais entre les cylindres.
+Collecteur d’échappement~Rassemble les gaz chauds et alimente la turbine sur un moteur turbo.
+Turbocompresseur~Les gaz font tourner une turbine qui entraîne un compresseur : plus d’air, plus de puissance.
+Carter d’huile~Réservoir de l’huile moteur, qu’il aide à refroidir.
+Pompe à huile~Envoie l’huile sous pression aux paliers et pièces mobiles.
+Pompe à eau~Fait circuler le liquide de refroidissement.
+Alternateur~Entraîné par courroie, il recharge la batterie.
+Embrayage~Relie ou sépare le moteur et la boîte.
+Pignon d’entrée~Transmet le mouvement à l’arbre intermédiaire.
+Arbre intermédiaire~Ses pignons entraînent ceux des rapports sur l’arbre de sortie.
+Pignons de vitesses~Des paires de tailles différentes fixent vitesse et couple. Les non sélectionnés tournent librement.
+Synchroniseur~Égalise les vitesses et verrouille le pignon choisi sur l’arbre.
+Arbre de sortie~Fournit la rotation du rapport engagé.
+Arbre de transmission~Transmet la rotation vers les roues par des cardans.`);
+
+addLang('it','Italiano',
+'Lingua|Carburante|Marca|Modello|Anno|Parti|Trascina per ruotare, rotellina o due dita per lo zoom. Tocca una parte.|▶ Avvia motore|■ Ferma|Raggi X|Audio|Ripristina vista|Marcia|Numero di cilindri, alesaggio, corsa, valvole, iniezione e ordine di accensione seguono il motore reale. Le forme esterne sono semplificate.|Scrivi richieste e suggerimenti|Tutti i carburanti|Benzina|Diesel|GPL|Disposizione cilindri|Alimentazione aria|Turbo|Aspirato|Distribuzione|Cinghia|Catena|Ordine di accensione|Vista rallentata|In linea|V|Impossibile caricare la vista 3D. Prova un browser aggiornato.|Codice motore|Cilindrata|Alesaggio × corsa|Valvole|Iniezione|Diretta (nel cilindro)|Indiretta (nel condotto)',
+'1. Aspirazione|2. Compressione|3. Espansione|4. Scarico',
+'La valvola di aspirazione si apre e il pistone scendendo aspira aria (miscela nei motori a benzina e GPL).|Entrambe le valvole sono chiuse. Il pistone comprime il gas e lo scalda.|Nel diesel il carburante si accende da solo, negli altri lo accende la scintilla. I gas spingono il pistone.|La valvola di scarico si apre e il pistone espelle i gas combusti.',
+`Monoblocco~Il corpo principale: cilindri, supporti dell’albero motore e condotti di acqua e olio.
+Testata~Chiude i cilindri e ospita camere di combustione, condotti, valvole e alberi a camme.
+Coperchio punterie~Protegge la distribuzione e trattiene l’olio.
+Canna del cilindro~Superficie precisa su cui scorre il pistone; cede calore al monoblocco.
+Pistone~Trasforma la pressione di combustione in moto verso il basso.
+Fasce elastiche~Le due superiori tengono i gas, l’inferiore raschia l’olio in eccesso.
+Spinotto~Collega il pistone alla biella con uno snodo.
+Biella~Trasmette il moto del pistone all’albero motore.
+Albero motore~Trasforma il moto alternato in rotazione. I contrappesi riducono le vibrazioni.
+Volano~Accumula energia e regolarizza i giri. Il motorino d’avviamento ne muove la corona.
+Valvola di aspirazione~Si apre in aspirazione per far entrare aria.
+Valvola di scarico~Si apre allo scarico e resiste a temperature altissime.
+Albero a camme~Le camme aprono le valvole al momento giusto. Gira a metà velocità.
+Distribuzione~Sincronizza alberi a camme e albero motore. Se si rompe, pistoni e valvole possono urtarsi.
+Iniettore~Polverizza il carburante ad altissima pressione.
+Candela di accensione~Accende la miscela con una scintilla.
+Candeletta~Riscalda la camera per l’avviamento a freddo del diesel.
+Flauto carburante~Mantiene la pressione e alimenta gli iniettori.
+Flauto GPL~Dosa il GPL vaporizzato nei condotti di aspirazione.
+Collettore di aspirazione~Distribuisce l’aria ai cilindri.
+Collettore di scarico~Raccoglie i gas caldi e, nei turbo, li invia alla turbina.
+Turbocompressore~I gas muovono una turbina che aziona il compressore: più aria, più potenza.
+Coppa dell’olio~Serbatoio dell’olio motore, aiuta a raffreddarlo.
+Pompa dell’olio~Manda olio in pressione a cuscinetti e parti mobili.
+Pompa dell’acqua~Fa circolare il liquido di raffreddamento.
+Alternatore~Mosso dalla cinghia, ricarica la batteria.
+Frizione~Collega o scollega motore e cambio.
+Ingranaggio d’ingresso~Trasmette il moto all’albero secondario.
+Albero intermedio~I suoi ingranaggi muovono quelli delle marce sull’albero d’uscita.
+Ingranaggi delle marce~Coppie di diametri diversi stabiliscono velocità e coppia. Quelli non inseriti girano folli.
+Sincronizzatore~Uguaglia le velocità e blocca l’ingranaggio scelto sull’albero.
+Albero d’uscita~Fornisce la rotazione della marcia inserita.
+Albero di trasmissione~Porta la rotazione verso le ruote tramite giunti.`);
+
+addLang('es','Español',
+'Idioma|Combustible|Marca|Modelo|Año|Piezas|Arrastra para girar, usa la rueda o dos dedos para acercar. Toca una pieza.|▶ Arrancar|■ Detener|Rayos X|Sonido|Restablecer vista|Marcha|El número de cilindros, diámetro, carrera, válvulas, inyección y orden de encendido siguen el motor real. Las formas exteriores están simplificadas.|Envía tus peticiones y sugerencias|Todos los combustibles|Gasolina|Diésel|GLP|Disposición de cilindros|Admisión de aire|Turbo|Atmosférico|Distribución|Correa|Cadena|Orden de encendido|Vista a cámara lenta|En línea|V|No se pudo cargar la vista 3D. Prueba un navegador actualizado.|Código de motor|Cilindrada|Diámetro × carrera|Válvulas|Inyección|Directa (en el cilindro)|Indirecta (en la admisión)',
+'1. Admisión|2. Compresión|3. Explosión|4. Escape',
+'Se abre la válvula de admisión y el pistón al bajar aspira aire (mezcla en gasolina y GLP).|Ambas válvulas están cerradas. El pistón comprime el gas y lo calienta.|En el diésel el combustible se autoinflama; en los demás lo enciende la chispa. Los gases empujan el pistón.|Se abre la válvula de escape y el pistón expulsa los gases quemados.',
+`Bloque del motor~El cuerpo principal: cilindros, apoyos del cigüeñal y conductos de refrigerante y aceite.
+Culata~Cierra los cilindros y aloja las cámaras de combustión, conductos, válvulas y árboles de levas.
+Tapa de balancines~Protege el mecanismo de válvulas y retiene el aceite.
+Camisa del cilindro~Superficie precisa donde desliza el pistón; transmite el calor al bloque.
+Pistón~Convierte la presión de combustión en movimiento hacia abajo.
+Segmentos~Los dos superiores sellan los gases y el inferior rasca el aceite sobrante.
+Bulón~Une el pistón a la biela de forma articulada.
+Biela~Transmite el movimiento del pistón al cigüeñal.
+Cigüeñal~Convierte el vaivén en giro. Los contrapesos reducen las vibraciones.
+Volante de inercia~Acumula energía y suaviza el giro. El motor de arranque mueve su corona.
+Válvula de admisión~Se abre en la admisión para dejar entrar aire.
+Válvula de escape~Se abre en el escape y soporta temperaturas muy altas.
+Árbol de levas~Sus levas abren las válvulas en el momento justo. Gira a la mitad de velocidad.
+Sistema de distribución~Sincroniza los árboles de levas con el cigüeñal. Si se rompe, pistones y válvulas pueden chocar.
+Inyector~Pulveriza el combustible a muy alta presión.
+Bujía~Enciende la mezcla con una chispa.
+Bujía de precalentamiento~Calienta la cámara para arrancar en frío un diésel.
+Rampa de combustible~Mantiene la presión y alimenta los inyectores.
+Rampa de GLP~Dosifica el GLP vaporizado en los conductos de admisión.
+Colector de admisión~Reparte el aire entre los cilindros.
+Colector de escape~Recoge los gases calientes y en motores turbo los lleva a la turbina.
+Turbocompresor~Los gases mueven una turbina que acciona el compresor: más aire, más potencia.
+Cárter de aceite~Depósito del aceite del motor; ayuda a enfriarlo.
+Bomba de aceite~Envía aceite a presión a cojinetes y piezas móviles.
+Bomba de agua~Hace circular el refrigerante.
+Alternador~Movido por correa, carga la batería.
+Embrague~Conecta o separa el motor y la caja de cambios.
+Piñón de entrada~Pasa el movimiento al eje intermedio.
+Eje intermedio~Sus piñones mueven los de las marchas en el eje de salida.
+Piñones de marcha~Parejas de distinto tamaño fijan velocidad y par. Los no engranados giran libres.
+Sincronizador~Iguala velocidades y bloquea el piñón elegido al eje.
+Eje de salida~Entrega el giro de la marcha seleccionada.
+Árbol de transmisión~Lleva el giro hacia las ruedas mediante juntas.`);
+
+// Meksika İspanyolcası
+L['es-mx']={name:'Español (México)',ui:[...L.es.ui],st:L.es.st,sd:[...L.es.sd],p:L.es.p.map(x=>[...x])};
+Object.entries({drive:'Distribución',belt:'Banda',lpg:'Gas LP',start:'▶ Encender motor',stop:'■ Apagar',petrol:'Gasolina',code:'Clave de motor'}).forEach(([k,v])=>L['es-mx'].ui[UIK.indexOf(k)]=v);
+L['es-mx'].sd[0]='Se abre la válvula de admisión y el pistón al bajar aspira aire (mezcla en gasolina y gas LP).';
+Object.entries({block:'Monoblock',head:'Cabeza de cilindros',cover:'Tapa de punterías',rings:'Anillos del pistón',pin:'Perno del pistón',spark:'Bujía',glow:'Bujía de precalentamiento',lpg:'Riel de gas LP',rail:'Riel de combustible',intake:'Múltiple de admisión',exhaust:'Múltiple de escape',pan:'Cárter',clutch:'Clutch (embrague)',drive:'Flecha cardán'}).forEach(([k,v])=>L['es-mx'].p[PK.indexOf(k)][0]=v);
+L['es-mx'].p[PK.indexOf('lpg')][1]='Dosifica el gas LP vaporizado en los conductos de admisión.';
+
+addLang('hu','Magyar',
+'Nyelv|Üzemanyag|Márka|Modell|Évjárat|Alkatrészek|Húzással forgathat, görgővel vagy két ujjal nagyíthat. Koppintson egy alkatrészre.|▶ Motorindítás|■ Leállítás|Röntgen|Hang|Nézet visszaállítása|Fokozat|A hengerszám, furat, löket, szelepszám, befecskendezés és gyújtási sorrend a valódi motort követi. A külső formák egyszerűsítettek.|Kérések és javaslatok|Minden üzemanyag|Benzin|Dízel|LPG|Hengerelrendezés|Levegőellátás|Turbó|Szívómotor|Vezérműhajtás|Szíj|Lánc|Gyújtási sorrend|Lassított nézet|Soros|V|A 3D nézet nem töltődött be. Próbáljon friss böngészőt.|Motorkód|Hengerűrtartalom|Furat × löket|Szelepvezérlés|Befecskendezés|Közvetlen (a hengerbe)|Szívócsőbe',
+'1. Szívás|2. Sűrítés|3. Munkaütem|4. Kipufogás',
+'A szívószelep nyit, a lefelé haladó dugattyú levegőt (benzinnél és LPG-nél keveréket) szív be.|Mindkét szelep zárva. A dugattyú összenyomja és felmelegíti a gázt.|Dízelnél az üzemanyag magától gyullad, máskor szikra gyújtja meg. A gáz lefelé nyomja a dugattyút.|A kipufogószelep nyit, a dugattyú kitolja az égéstermékeket.',
+`Motorblokk~A motor fő teste: hengerek, főtengelycsapágyak, hűtő- és olajjáratok.
+Hengerfej~Lezárja a hengereket; itt vannak az égésterek, csatornák, szelepek és vezérműtengelyek.
+Szelepfedél~Védi a szelepvezérlést és bent tartja az olajat.
+Hengerpersely~A dugattyú pontos csúszófelülete, a hőt a blokknak adja át.
+Dugattyú~Az égési nyomást lefelé irányuló mozgássá alakítja.
+Dugattyúgyűrűk~A felsők tömítenek, az alsó lehúzza a felesleges olajat.
+Dugattyúcsapszeg~Csuklósan köti a dugattyút a hajtórúdhoz.
+Hajtórúd~A dugattyú mozgását a főtengelyre viszi át.
+Főtengely~Az egyenes vonalú mozgást forgássá alakítja. Az ellensúlyok csillapítják a rezgést.
+Lendkerék~Energiát tárol és egyenletessé teszi a járást. Az önindító a fogaskoszorúját forgatja.
+Szívószelep~Szíváskor nyit és beengedi a levegőt.
+Kipufogószelep~Kipufogáskor nyit, igen magas hőt bír.
+Vezérműtengely~Bütykei a megfelelő pillanatban nyitják a szelepeket. Fele sebességgel forog.
+Vezérműhajtás~Összehangolja a vezérmű- és főtengelyt. Ha elszakad, a dugattyúk a szelepekbe ütközhetnek.
+Befecskendező~Nagy nyomáson porlasztja az üzemanyagot.
+Gyújtógyertya~Szikrával gyújtja meg a keveréket.
+Izzítógyertya~Hidegindításkor melegíti a dízel égésterét.
+Közös nyomócső~Tárolja a nyomás alatti üzemanyagot és elosztja.
+LPG-elosztócső~Az elpárologtatott LPG-t a szívócsatornákba adagolja.
+Szívósor~Egyenletesen osztja el a friss levegőt.
+Kipufogó leömlő~Összegyűjti a forró gázokat, turbósnál a turbinára vezeti.
+Turbófeltöltő~A kipufogógáz turbinát hajt, az pedig kompresszort: több levegő, több teljesítmény.
+Olajteknő~A motorolaj tárolója, hűteni is segít.
+Olajszivattyú~Nyomás alatt juttatja az olajat a csapágyakhoz.
+Vízpumpa~Keringeti a hűtőfolyadékot.
+Generátor~Szíj hajtja, tölti az akkumulátort.
+Tengelykapcsoló~Összeköti vagy szétválasztja a motort és a váltót.
+Bemenő fogaskerék~A forgást az előtéttengelyre adja.
+Előtéttengely~Fogaskerekei a kimenő tengely fokozatait hajtják.
+Fokozat-fogaskerekek~Eltérő méretű párok adják a sebességet és nyomatékot. A ki nem választottak szabadon forognak.
+Szinkrongyűrű~Kiegyenlíti a fordulatot és a tengelyhez rögzíti a választott kereket.
+Kimenő tengely~A kapcsolt fokozat forgását adja tovább.
+Kardántengely~Csuklókon át viszi a forgást a kerekek felé.`);
+
+addLang('ar','العربية',
+'اللغة|الوقود|الشركة|الطراز|السنة|الأجزاء|اسحب للتدوير، واستخدم العجلة أو إصبعين للتكبير. اضغط على أي جزء.|▶ تشغيل المحرك|■ إيقاف|أشعة سينية|الصوت|إعادة ضبط العرض|الغيار|عدد الأسطوانات والقطر والشوط وعدد الصمامات ونوع الحقن وترتيب الإشعال مطابقة للمحرك الحقيقي. الأشكال الخارجية مبسطة.|أرسل طلباتك واقتراحاتك|كل أنواع الوقود|بنزين|ديزل|غاز LPG|ترتيب الأسطوانات|تغذية الهواء|توربو|سحب طبيعي|نقل التوقيت|سير|سلسلة|ترتيب الإشعال|عرض بطيء|خطي|V|تعذر تحميل العرض ثلاثي الأبعاد. جرّب متصفحًا حديثًا.|رمز المحرك|سعة المحرك|القطر × الشوط|نظام الصمامات|الحقن|مباشر (داخل الأسطوانة)|غير مباشر (في مجرى السحب)',
+'1. السحب|2. الانضغاط|3. القدرة|4. العادم',
+'ينفتح صمام السحب ويهبط المكبس فيسحب الهواء (أو الخليط في محركات البنزين والغاز).|الصمامان مغلقان. يصعد المكبس فيضغط الغاز وترتفع حرارته.|في الديزل يشتعل الوقود ذاتيًا، وفي غيره تشعله الشرارة. يدفع الغاز المتمدد المكبس إلى أسفل.|ينفتح صمام العادم ويطرد المكبس الغازات المحترقة.',
+`كتلة المحرك~الجسم الرئيسي للمحرك، تحمل الأسطوانات ومحامل عمود المرفق ومجاري التبريد والزيت.
+رأس الأسطوانات~يغلق الأسطوانات ويضم غرف الاحتراق والمجاري والصمامات وأعمدة الكامات.
+غطاء الصمامات~يحمي آلية الصمامات ويمنع تسرب الزيت.
+بطانة الأسطوانة~سطح دقيق ينزلق فيه المكبس وينقل الحرارة إلى الكتلة.
+المكبس~يحول ضغط الاحتراق إلى حركة نحو الأسفل.
+حلقات المكبس~الحلقتان العلويتان تمنعان تسرب الغاز، والسفلية تكشط الزيت الزائد.
+مسمار المكبس~يربط المكبس بذراع التوصيل ربطًا مفصليًا.
+ذراع التوصيل~ينقل حركة المكبس إلى عمود المرفق.
+عمود المرفق~يحول الحركة الترددية إلى دوران، وتقلل أثقال الموازنة الاهتزاز.
+الحدافة~تخزن طاقة الدوران وتنعّمه، ويديرها بادئ الحركة.
+صمام السحب~ينفتح في شوط السحب لإدخال الهواء.
+صمام العادم~ينفتح في شوط العادم ويتحمل حرارة عالية جدًا.
+عمود الكامات~تفتح حدباته الصمامات في اللحظة المناسبة، ويدور بنصف سرعة المرفق.
+منظومة التوقيت~تزامن أعمدة الكامات مع عمود المرفق. انقطاعها قد يسبب اصطدام المكابس بالصمامات.
+بخاخ الوقود~يرش الوقود رذاذًا بضغط عالٍ جدًا.
+شمعة الإشعال~تشعل الخليط المضغوط بشرارة.
+شمعة التسخين~تسخن غرفة الاحتراق لتسهيل تشغيل الديزل في البرد.
+سكة الوقود~تحفظ الوقود المضغوط وتوزعه على البخاخات.
+سكة الغاز~توزع الغاز المتبخر على مجاري السحب.
+مجمع السحب~يوزع الهواء النقي على الأسطوانات.
+مجمع العادم~يجمع الغازات الساخنة ويوجهها إلى التوربين في المحرك التوربيني.
+الشاحن التوربيني~يدير العادم توربينًا يحرك ضاغط الهواء، فيزيد الهواء والقدرة.
+حوض الزيت~خزان زيت المحرك ويساعد على تبريده.
+مضخة الزيت~ترسل الزيت بضغط إلى المحامل والأجزاء المتحركة.
+مضخة الماء~تدير سائل التبريد في المحرك والمشع.
+المولد~يديره السير ويشحن البطارية.
+القابض~يصل المحرك بعلبة التروس أو يفصله.
+ترس الإدخال~ينقل حركة المحرك إلى العمود المناول.
+العمود المناول~تنقل تروسه الحركة إلى تروس السرعات على عمود الخرج.
+تروس السرعات~أزواج بأحجام مختلفة تحدد السرعة والعزم، وغير المختارة تدور بحرية.
+مجموعة التزامن~توحد السرعة وتثبت الترس المختار على العمود.
+عمود الخرج~يسلم دوران الغيار المختار إلى خط النقل.
+عمود الإدارة~ينقل الدوران عبر الوصلات نحو العجلات.`);
+
+addLang('kk','Қазақша',
+'Тіл|Отын|Марка|Модель|Жыл|Бөлшектер|Айналдыру үшін сүйреңіз, үлкейту үшін дөңгелекше не екі саусақ. Бөлшекті түртіңіз.|▶ От алдыру|■ Тоқтату|Рентген|Дыбыс|Көріністі қалпына келтіру|Беріліс|Цилиндр саны, диаметрі, жүрісі, клапан саны, бүрку түрі және тұтану реті нақты қозғалтқышқа сай. Сыртқы пішіндер жеңілдетілген.|Тілек пен ұсыныстарыңызды жазыңыз|Барлық отын|Бензин|Дизель|Газ (LPG)|Цилиндрлердің орналасуы|Ауа беру|Турбо|Атмосфералық|Газ тарату жетегі|Белдік|Шынжыр|Тұтану реті|Баяу көрсетілім|Қатарлы|V|3D көрініс жүктелмеді. Жаңа браузерді қолданып көріңіз.|Қозғалтқыш коды|Көлемі|Диаметр × жүріс|Клапан жүйесі|Бүрку|Тікелей (цилиндрге)|Енгізу арнасына',
+'1. Сору|2. Сығу|3. Жұмыс жүрісі|4. Шығару',
+'Енгізу клапаны ашылып, төмен түскен поршень ауаны (бензин мен газда қоспаны) сорады.|Екі клапан да жабық. Поршень газды сығып, қыздырады.|Дизельде отын өздігінен тұтанады, басқаларында ұшқын тұтатады. Газ поршеньді төмен итереді.|Шығару клапаны ашылып, поршень жанған газды сыртқа шығарады.',
+`Қозғалтқыш блогы~Негізгі корпус: цилиндрлер, иінді білік мойынтіректері, салқындату және май арналары.
+Цилиндр қақпағы~Цилиндрлерді жабады; жану камералары, клапандар мен жұдырықшалы біліктер осында.
+Клапан қақпағы~Клапан механизмін қорғап, майды ішінде ұстайды.
+Цилиндр гильзасы~Поршень сырғитын дәл бет, жылуды блокқа береді.
+Поршень~Жану қысымын төмен бағытталған қозғалысқа айналдырады.
+Поршень сақиналары~Үстіңгілері газды тығыздайды, астыңғысы артық майды сылиды.
+Поршень саусағы~Поршеньді бұлғаққа топсалы жалғайды.
+Бұлғақ~Поршень қозғалысын иінді білікке береді.
+Иінді білік~Ілгерілемелі қозғалысты айналуға түрлендіреді. Қарсы салмақтар дірілді азайтады.
+Сермер~Айналу энергиясын жинап, жүрісті бірқалыпты етеді.
+Енгізу клапаны~Сору тактісінде ашылып, ауа кіргізеді.
+Шығару клапаны~Шығару тактісінде ашылады, өте жоғары қызуға төзеді.
+Жұдырықшалы білік~Клапандарды дәл уақытында ашады. Иінді біліктен екі есе баяу айналады.
+Газ тарату жетегі~Біліктерді үйлестіреді. Үзілсе, поршень клапанға соғылуы мүмкін.
+Форсунка~Отынды өте жоғары қысыммен бүркеді.
+От алдыру шамы~Қоспаны ұшқынмен тұтатады.
+Қыздыру шамы~Суықта дизельді от алдыруды жеңілдетеді.
+Отын рампасы~Қысымдағы отынды форсункаларға бөледі.
+Газ рампасы~Буланған газды енгізу арналарына береді.
+Енгізу коллекторы~Таза ауаны цилиндрлерге бөледі.
+Шығару коллекторы~Ыстық газдарды жинап, турбоқозғалтқышта турбинаға бағыттайды.
+Турбокомпрессор~Газ турбинаны, ол компрессорды айналдырады: ауа көп болса, қуат артады.
+Картер табандығы~Мотор майы жиналатын ыдыс.
+Май сорғысы~Майды қысыммен қозғалмалы бөлшектерге жібереді.
+Су сорғысы~Салқындатқыш сұйықтықты айналдырады.
+Генератор~Белдікпен айналып, аккумуляторды зарядтайды.
+Ілініс муфтасы~Қозғалтқыш пен беріліс қорабын қосады не ажыратады.
+Кіріс білігінің тістегеріші~Айналуды аралық білікке береді.
+Аралық білік~Тістегеріштері шығыс біліктегі берілістерді айналдырады.
+Беріліс тістегеріштері~Әртүрлі өлшемді жұптар жылдамдық пен моментті анықтайды.
+Синхронизатор~Жылдамдықты теңестіріп, таңдалған тістегерішті білікке бекітеді.
+Шығыс білігі~Таңдалған берілістің айналуын береді.
+Кардан білігі~Айналуды топсалар арқылы дөңгелектерге жеткізеді.`);
+
+addLang('uz','Oʻzbekcha',
+'Til|Yoqilgʻi|Marka|Model|Yil|Qismlar|Aylantirish uchun suring, kattalashtirish uchun gʻildirakcha yoki ikki barmoq. Qismni bosing.|▶ Motorni yurgizish|■ Toʻxtatish|Rentgen|Ovoz|Koʻrinishni tiklash|Uzatma|Silindrlar soni, diametri, porshen yoʻli, klapanlar soni, purkash turi va oʻt oldirish tartibi haqiqiy dvigatelga mos. Tashqi shakllar soddalashtirilgan.|Istak va takliflaringizni yozing|Barcha yoqilgʻilar|Benzin|Dizel|Gaz (LPG)|Silindrlar joylashuvi|Havo taʼminoti|Turbo|Atmosfera|Gaz taqsimlash yuritmasi|Tasma|Zanjir|Oʻt oldirish tartibi|Sekinlashtirilgan koʻrinish|Qatorli|V|3D koʻrinish yuklanmadi. Yangi brauzerda urinib koʻring.|Dvigatel kodi|Ish hajmi|Diametr × yoʻl|Klapan tizimi|Purkash|Bevosita (silindrga)|Kiritish kanaliga',
+'1. Soʻrish|2. Siqish|3. Ish yoʻli|4. Chiqarish',
+'Kiritish klapani ochiladi, pastga tushayotgan porshen havoni (benzin va gazda aralashmani) soʻradi.|Ikkala klapan yopiq. Porshen gazni siqib qizdiradi.|Dizelda yoqilgʻi oʻzi alangalanadi, boshqalarida uchqun yondiradi. Gaz porshenni pastga itaradi.|Chiqarish klapani ochiladi, porshen yongan gazlarni chiqaradi.',
+`Silindrlar bloki~Asosiy korpus: silindrlar, tirsakli val podshipniklari, sovitish va moy kanallari.
+Silindrlar kallagi~Silindrlarni yopadi; yonish kameralari, klapanlar va taqsimlash vallari shu yerda.
+Klapan qopqogʻi~Klapan mexanizmini himoya qiladi va moyni ichkarida saqlaydi.
+Silindr gilzasi~Porshen sirpanadigan aniq yuza, issiqlikni blokka beradi.
+Porshen~Yonish bosimini pastga harakatga aylantiradi.
+Porshen halqalari~Yuqoridagilar gazni zichlaydi, pastkisi ortiqcha moyni sidiradi.
+Porshen barmogʻi~Porshenni shatunga sharnirli ulaydi.
+Shatun~Porshen harakatini tirsakli valga uzatadi.
+Tirsakli val~Ilgarilanma harakatni aylanishga aylantiradi. Posangilar titrashni kamaytiradi.
+Maxovik~Aylanish energiyasini toʻplab, ishlashni ravonlashtiradi.
+Kiritish klapani~Soʻrish taktida ochilib havo kiritadi.
+Chiqarish klapani~Chiqarish taktida ochiladi, juda yuqori issiqlikka chidaydi.
+Taqsimlash vali~Klapanlarni oʻz vaqtida ochadi. Tirsakli valdan ikki baravar sekin aylanadi.
+Gaz taqsimlash yuritmasi~Vallarni uygʻunlashtiradi. Uzilsa, porshen klapanga urilishi mumkin.
+Forsunka~Yoqilgʻini juda yuqori bosimda purkaydi.
+Oʻt oldirish shami~Aralashmani uchqun bilan yondiradi.
+Choʻgʻlanish shami~Sovuqda dizelni yurgizishni osonlashtiradi.
+Yoqilgʻi rampasi~Bosimli yoqilgʻini forsunkalarga taqsimlaydi.
+Gaz rampasi~Bugʻlangan gazni kiritish kanallariga beradi.
+Kiritish kollektori~Toza havoni silindrlarga taqsimlaydi.
+Chiqarish kollektori~Issiq gazlarni yigʻadi, turboli dvigatelda turbinaga yoʻnaltiradi.
+Turbokompressor~Gaz turbinani, turbina kompressorni aylantiradi: koʻp havo — koʻp quvvat.
+Karter tagligi~Motor moyi yigʻiladigan idish.
+Moy nasosi~Moyni bosim bilan harakatlanuvchi qismlarga yuboradi.
+Suv nasosi~Sovitish suyuqligini aylantiradi.
+Generator~Tasma bilan aylanib, akkumulyatorni zaryadlaydi.
+Ilashish muftasi~Dvigatel va uzatmalar qutisini ulaydi yoki ajratadi.
+Kirish vali shesternyasi~Aylanishni oraliq valga uzatadi.
+Oraliq val~Shesternyalari chiqish validagi uzatmalarni aylantiradi.
+Uzatma shesternyalari~Turli oʻlchamli juftlar tezlik va momentni belgilaydi.
+Sinxronizator~Tezliklarni tenglab, tanlangan shesternyani valga qulflaydi.
+Chiqish vali~Tanlangan uzatmaning aylanishini beradi.
+Kardan vali~Aylanishni sharnirlar orqali gʻildiraklarga yetkazadi.`);
+
+/* ---------- Motor ve araç veritabanı ---------- */
+const F=(code,cc,bore,stroke,lay,vpc,fuel,turbo,drive,inj,o={})=>({code,cc,bore,stroke,lay,vpc,fuel,turbo,drive,inj,...o});
+const FAM={
+ tdi20:F('EA288',1968,81,95.5,'I4',4,'diesel',1,'belt','direct'), tdi16:F('EA288',1598,79.5,80.5,'I4',4,'diesel',1,'belt','direct'),
+ tsi10:F('EA211',999,74.5,76.4,'I3',4,'petrol',1,'belt','direct'), tsi15:F('EA211 evo',1498,74.5,85.9,'I4',4,'petrol',1,'belt','direct'),
+ mpi16:F('EA211 (CWVA)',1598,76.5,86.9,'I4',4,'petrol',0,'belt','port'), v6:F('EA839',2995,84.5,89,'V6',4,'petrol',1,'chain','direct'),
+ b48:F('B48',1998,82,94.6,'I4',4,'petrol',1,'chain','direct'), b58:F('B58',2998,82,94.6,'I6',4,'petrol',1,'chain','direct'),
+ b47:F('B47',1995,84,90,'I4',4,'diesel',1,'chain','direct',{rearDrive:1}), b57:F('B57D30',2993,84,90,'I6',4,'diesel',1,'chain','direct',{rearDrive:1}),
+ om654:F('OM654',1950,82,92.3,'I4',4,'diesel',1,'chain','direct'), m282:F('M282',1332,72.2,81.3,'I4',4,'petrol',1,'chain','direct'),
+ h5h:F('H5H',1332,72.2,81.3,'I4',4,'petrol',1,'chain','direct'), k9k:F('K9K',1461,76,80.5,'I4',2,'diesel',1,'belt','direct'),
+ h4dt:F('H4Dt',999,72.2,81.3,'I3',4,'petrol',1,'chain','port'), h4lpg:F('H4Dt',999,72.2,81.3,'I3',4,'lpg',1,'chain','port'),
+ fire:F('Fire 1.4',1368,72,84,'I4',4,'petrol',0,'belt','port'), mj13:F('1.3 Multijet',1248,69.6,82,'I4',4,'diesel',1,'chain','direct'),
+ mj16:F('1.6 Multijet',1598,79.5,80.5,'I4',4,'diesel',1,'belt','direct'), eco10:F('EcoBoost 1.0',999,71.9,82,'I3',4,'petrol',1,'belt','direct'),
+ tdci15:F('1.5 TDCi',1499,73.5,88.3,'I4',2,'diesel',1,'belt','direct'), eb2:F('EB2',1199,75,90.5,'I3',4,'petrol',1,'belt','direct'),
+ zr:F('2ZR-FE',1798,80.5,88.3,'I4',4,'petrol',0,'chain','port'), m15:F('M15A',1490,80.5,97.6,'I3',4,'petrol',0,'chain','direct'),
+ gd:F('1GD-FTV',2755,92,103.6,'I4',4,'diesel',1,'chain','direct'), l15:F('L15B',1498,73,89.5,'I4',4,'petrol',1,'chain','direct'),
+ kappa:F('Kappa 1.4',1368,72,84,'I4',4,'petrol',0,'chain','port'), u2:F('U2 1.6 CRDi',1582,77.2,84.5,'I4',4,'diesel',1,'chain','direct'),
+ tgdi:F('1.0 T-GDi',998,71,84,'I3',4,'petrol',1,'chain','direct')
+};
+Object.assign(FAM,{
+ tdi19:F('1.9 TDI PD',1896,79.5,95.5,'I4',2,'diesel',1,'belt','direct'), mpi16b:F('EA113 1.6',1595,81,77.4,'I4',2,'petrol',0,'belt','port'),
+ tsi14:F('EA111',1390,76.5,75.6,'I4',4,'petrol',1,'chain','direct'), k4j:F('K4J',1390,79.5,70,'I4',4,'petrol',0,'belt','port'), k4m:F('K4M',1598,79.5,80.5,'I4',4,'petrol',0,'belt','port'),
+ dv4:F('DV4',1398,73.7,82,'I4',2,'diesel',1,'belt','direct'), dv6:F('DV6',1560,75,88.3,'I4',4,'diesel',1,'belt','direct'), tu3:F('TU3',1360,75,77,'I4',2,'petrol',0,'belt','port'), tu5:F('TU5',1587,78.5,82,'I4',4,'petrol',0,'belt','port'),
+ z16:F('Z16XEP',1598,79,81.5,'I4',4,'petrol',0,'belt','port'), a14:F('A14NET',1364,72.5,82.6,'I4',4,'petrol',1,'chain','port'),
+ zetec:F('Duratec 1.6',1596,79,81.4,'I4',4,'petrol',0,'belt','port'), tdci18:F('Duratorq 1.8',1753,82.5,82,'I4',2,'diesel',1,'belt','direct'),
+ zz:F('3ZZ-FE',1598,79,81.5,'I4',4,'petrol',0,'chain','port'), zr16:F('1ZR-FE',1598,80.5,78.5,'I4',4,'petrol',0,'chain','port'), nd:F('1ND-TV',1364,73,81.5,'I4',2,'diesel',1,'chain','direct'), kr:F('1KR-FE',998,71,84,'I3',4,'petrol',0,'chain','port'),
+ d16:F('D16',1590,75,90,'I4',4,'petrol',0,'belt','port',{sohc:1}), r18:F('R18A',1799,81,87.3,'I4',4,'petrol',0,'chain','port',{sohc:1}),
+ n46:F('N46',1995,84,90,'I4',4,'petrol',0,'chain','port'), m54:F('M54',2979,84,89.6,'I6',4,'petrol',0,'chain','port'), m47:F('M47',1995,84,90,'I4',4,'diesel',1,'chain','direct'),
+ om646:F('OM646',2148,88,88.3,'I4',4,'diesel',1,'chain','direct'), om651:F('OM651',2143,83,99,'I4',4,'diesel',1,'chain','direct'), m271:F('M271',1796,82,85,'I4',4,'petrol',1,'chain','port'),
+ fire12:F('Fire 1.2',1242,70.8,78.9,'I4',2,'petrol',0,'belt','port'), jtd19:F('1.9 JTD',1910,82,90.4,'I4',2,'diesel',1,'belt','direct'),
+ f8q:F('F8Q',1870,80,93,'I4',2,'diesel',0,'belt','direct',{idi:1}), f9q:F('F9Q',1870,80,93,'I4',2,'diesel',1,'belt','direct'),
+ g4ed:F('G4ED',1599,76.5,87,'I4',4,'petrol',0,'belt','port'), d4:F('D4204T',1969,82,93.2,'I4',4,'diesel',1,'belt','direct')
+});
+const EN={f8q:'1.9 D',f9q:'1.9 dCi',tdi19:'1.9 TDI',tdi20:'2.0 TDI',tdi16:'1.6 TDI',tsi10:'1.0 TSI',tsi14:'1.4 TSI',tsi15:'1.5 TSI',mpi16:'1.6 MPI',mpi16b:'1.6',v6:'3.0 TFSI',
+ k4j:'1.4 16v',k4m:'1.6 16v',k9k:'1.5 dCi',h4dt:'1.0 TCe',h4lpg:'1.0 Eco-G',h5h:'1.3 TCe',dv4:'1.4 HDi/TDCi',dv6:'1.6 HDi/TDCi',tu3:'1.4',tu5:'1.6 16v',eb2:'1.2 Turbo',
+ z16:'1.6',a14:'1.4 Turbo',zetec:'1.6',tdci18:'1.8 TDCi',eco10:'1.0 EcoBoost',tdci15:'1.5 TDCi',zz:'1.6 VVT-i',zr16:'1.6',zr:'1.8',m15:'1.5',nd:'1.4 D-4D',kr:'1.0',gd:'2.8 D',
+ d16:'1.6 VTEC',r18:'1.8 i-VTEC',l15:'1.5 VTEC Turbo',n46:'i (2.0)',m54:'i (3.0)',m47:'d (2.0 M47)',b47:'d (2.0)',b57:'d (3.0)',b48:'i (2.0T)',b58:'i (3.0T)',
+ om646:'220 CDI',om651:'220 CDI',om654:'220 d',m271:'180 Kompressor',m282:'200 (1.3T)',fire12:'1.2',fire:'1.4 Fire',mj13:'1.3 Multijet',mj16:'1.6 Multijet',jtd19:'1.9 JTD',
+ kappa:'1.4 MPI',g4ed:'1.6',u2:'1.6 CRDi',tgdi:'1.0 T-GDi',d4:'2.0 D4'};
+// marka|model (kasa)|ilk yıl|son yıl|tip|uzunluk,genişlik,yükseklik,dingil (mm, yaklaşık)|çekiş|motorlar (=kW/kWh/ad: elektrikli)
+const CARS=`Togg|T10X|2023|2026|u|4599,1886,1676,2890|R|=160/52.4/RWD Standart,=160/88.5/RWD Uzun Menzil,=320/88.5/4More AWD
+Togg|T10F|2025|2026|s|4830,1886,1550,2890|R|=160/52.4/RWD Standart,=160/88.5/RWD Uzun Menzil,=320/88.5/4More AWD
+Volkswagen|Golf 4|2000|2003|h|4149,1735,1444,2511|F|mpi16b,tdi19
+Volkswagen|Golf 5|2004|2008|h|4204,1759,1485,2578|F|mpi16b,tsi14,tdi19
+Volkswagen|Golf 6|2009|2012|h|4199,1786,1480,2578|F|tsi14,tdi16,tdi20
+Volkswagen|Golf 7|2013|2019|h|4255,1799,1452,2620|F|tsi14,tsi15,tdi16,tdi20
+Volkswagen|Golf 8|2020|2026|h|4284,1789,1456,2636|F|tsi10,tsi15,tdi20
+Volkswagen|Polo 4|2002|2009|h|3897,1650,1465,2460|F|mpi16b,tdi19
+Volkswagen|Polo 5|2010|2017|h|3970,1682,1462,2470|F|tsi14,tdi16
+Volkswagen|Polo 6|2018|2026|h|4053,1751,1461,2551|F|tsi10
+Volkswagen|Polo Sedan|2015|2020|s|4390,1699,1467,2553|F|mpi16
+Volkswagen|Bora|2000|2005|s|4376,1735,1446,2513|F|mpi16b,tdi19
+Volkswagen|Jetta|2011|2018|s|4644,1778,1482,2651|F|tsi14,tdi16
+Volkswagen|Passat B5.5|2000|2005|s|4704,1746,1462,2703|L|tdi19
+Volkswagen|Passat B6/B7|2006|2014|s|4769,1820,1470,2712|F|mpi16b,tsi14,tdi20
+Volkswagen|Passat B8|2015|2023|s|4767,1832,1456,2791|F|tsi14,tsi15,tdi16,tdi20
+Volkswagen|Caddy|2004|2020|v|4406,1794,1822,2681|F|tdi19,tdi16,tdi20
+Volkswagen|Tiguan|2008|2023|u|4486,1839,1654,2681|F|tsi14,tsi15,tdi20
+Volkswagen|ID.4|2021|2026|u|4584,1852,1640,2771|R|=150/77/Pro
+Audi|A3 8L/8P|2000|2012|h|4238,1765,1421,2578|F|mpi16b,tdi19
+Audi|A3 8V|2013|2020|h|4237,1777,1421,2601|F|tsi14,tdi16
+Audi|A3 8Y|2021|2026|h|4343,1816,1449,2636|F|tsi15,tdi20
+Audi|A4 B6/B7|2001|2007|s|4586,1772,1427,2648|L|mpi16b,tdi19
+Audi|A4 B8/B9|2008|2023|s|4726,1842,1427,2820|L|tdi20
+Audi|S4|2017|2023|s|4745,1842,1404,2825|A|v6
+Audi|A6|2011|2023|s|4939,1886,1457,2924|L|tdi20
+Audi|Q5|2009|2023|u|4663,1893,1659,2819|A|tdi20
+BMW|3 E46|2000|2005|s|4471,1739,1415,2725|R|316=n46,330=m54,320=m47
+BMW|3 E90|2006|2011|s|4520,1817,1421,2760|R|320=n46,320=m47
+BMW|3 F30|2012|2018|s|4624,1811,1429,2810|R|320=b48,320=b47,330=b57
+BMW|3 G20|2019|2026|s|4709,1827,1435,2851|R|320=b48,320=b47,330=b57,M340=b58
+BMW|5 E60|2004|2010|s|4841,1846,1468,2888|R|520=m47,530=m54
+BMW|5 F10|2011|2016|s|4899,1860,1464,2968|R|520=b47,530=b57
+BMW|X3|2018|2024|u|4708,1891,1676,2864|A|20=b47,20=b48
+Mercedes-Benz|A W169|2005|2012|h|3838,1764,1595,2568|F|om646
+Mercedes-Benz|A W176|2013|2018|h|4292,1780,1433,2699|F|om651
+Mercedes-Benz|A W177|2019|2026|h|4419,1796,1440,2729|F|m282
+Mercedes-Benz|C W203|2000|2006|s|4526,1728,1426,2715|R|m271,om646
+Mercedes-Benz|C W204|2007|2013|s|4581,1770,1447,2760|R|m271,om646,om651
+Mercedes-Benz|C W205|2014|2021|s|4686,1810,1442,2840|R|om651,om654
+Mercedes-Benz|E W211|2002|2008|s|4818,1822,1452,2854|R|m271,om646
+Mercedes-Benz|E W212/W213|2009|2023|s|4923,1852,1468,2939|R|om651,om654
+Mercedes-Benz|GLA|2020|2026|u|4410,1834,1611,2729|F|m282
+Renault|Clio 2|2000|2012|h|3812,1639,1417,2472|F|k4j,k4m,k9k
+Renault|Clio 3|2006|2012|h|4027,1720,1493,2575|F|k4j,k4m,k9k
+Renault|Clio 4|2013|2019|h|4062,1732,1448,2589|F|k9k,h4dt
+Renault|Clio 5|2020|2026|h|4050,1798,1440,2583|F|h4dt,h4lpg,k9k
+Renault|Symbol|2009|2020|s|4346,1733,1517,2634|F|k4j,k9k
+Renault|Megane 2|2003|2009|s|4498,1777,1460,2686|F|k4m,k9k
+Renault|Megane 3 / Fluence|2010|2016|s|4620,1809,1479,2702|F|k4m,k9k
+Renault|Megane 4|2016|2024|s|4632,1814,1443,2711|F|h5h,k9k
+Renault|Kadjar|2015|2022|u|4449,1836,1607,2646|F|k9k,h5h
+Renault|Kangoo 1|2000|2007|v|3995,1663,1827,2605|F|f8q,f9q,k4j,k4m
+Renault|Kangoo 2|2008|2020|v|4213,1830,1839,2697|F|k9k
+Renault|Megane E-Tech|2022|2026|h|4200,1768,1505,2685|F|=160/60/EV60
+Dacia|Logan|2005|2020|s|4348,1733,1517,2635|F|k4j,k9k
+Dacia|Sandero|2008|2026|h|4088,1848,1499,2604|F|k9k,h4lpg
+Dacia|Duster|2010|2024|u|4341,1804,1693,2674|F|k9k,h4lpg,h5h
+Fiat|Palio|2000|2012|h|3827,1634,1433,2373|F|fire12,mj13
+Fiat|Albea|2002|2012|s|4186,1703,1490,2439|F|fire12,fire,mj13
+Fiat|Punto|2000|2018|h|4065,1687,1490,2510|F|fire12,fire,mj13
+Fiat|Linea|2007|2018|s|4560,1730,1494,2603|F|fire,mj13,mj16
+Fiat|Doblo|2001|2022|v|4406,1832,1895,2755|F|fire,mj13,jtd19,mj16
+Fiat|Egea Sedan|2015|2026|s|4532,1792,1497,2637|F|fire,mj13,mj16
+Fiat|Bravo|2007|2014|h|4336,1792,1498,2600|F|fire,mj16,jtd19
+Ford|Fiesta|2000|2023|h|4040,1735,1476,2493|F|zetec,dv4,eco10
+Ford|Focus 1|2000|2004|h|4174,1702,1430,2615|F|zetec,tdci18
+Ford|Focus 2|2005|2010|s|4488,1840,1497,2640|F|zetec,dv6,tdci18
+Ford|Focus 3|2011|2018|s|4534,1823,1484,2648|F|zetec,dv6,tdci15,eco10
+Ford|Focus 4|2019|2025|h|4378,1825,1454,2700|F|eco10
+Ford|Mondeo|2001|2014|s|4844,1886,1500,2850|F|tdci18,dv6
+Ford|Puma|2020|2026|u|4186,1805,1537,2588|F|eco10
+Opel|Corsa C|2001|2006|h|3817,1646,1440,2491|F|mj13
+Opel|Corsa D|2007|2014|h|3999,1737,1488,2511|F|mj13,a14
+Opel|Corsa F|2020|2026|h|4060,1765,1433,2538|F|eb2
+Opel|Astra G|2000|2009|s|4252,1709,1425,2606|F|z16
+Opel|Astra H|2004|2014|h|4249,1753,1460,2614|F|z16,mj13
+Opel|Astra J|2010|2015|s|4658,1814,1500,2685|F|z16,a14,mj13
+Opel|Astra K|2016|2021|h|4370,1809,1485,2662|F|a14
+Peugeot|206|2000|2012|h|3835,1652,1428,2442|F|tu3,tu5,dv4
+Peugeot|207|2006|2014|h|4030,1720,1472,2540|F|tu3,dv4,dv6
+Peugeot|208|2013|2026|h|4055,1745,1430,2540|F|eb2,dv6
+Peugeot|301|2013|2022|s|4442,1748,1466,2652|F|dv6,eb2
+Peugeot|307|2001|2008|h|4202,1746,1510,2608|F|tu5,dv4,dv6
+Peugeot|308|2008|2021|h|4253,1804,1457,2620|F|dv6,eb2
+Peugeot|3008|2017|2023|u|4447,1841,1624,2675|F|eb2
+Citroen|C3|2002|2024|h|3996,1749,1474,2540|F|tu3,dv4,eb2
+Citroen|C4|2005|2018|h|4260,1773,1458,2608|F|tu5,dv6
+Citroen|C-Elysee|2013|2021|s|4427,1748,1466,2652|F|dv6,eb2
+Skoda|Fabia|2000|2021|h|3992,1732,1467,2470|F|tdi19,tdi16,tsi10
+Skoda|Octavia 1/2|2000|2012|s|4569,1769,1462,2578|F|mpi16b,tdi19
+Skoda|Octavia 3|2013|2019|s|4659,1814,1461,2686|F|tsi14,tdi16
+Skoda|Octavia 4|2020|2026|s|4689,1829,1470,2686|F|tsi15,tdi20
+Skoda|Superb|2009|2023|s|4861,1864,1468,2841|F|tsi14,tdi20
+Seat|Ibiza|2002|2026|h|4059,1780,1444,2564|F|mpi16b,tdi19,tsi10
+Seat|Leon|2000|2024|h|4282,1816,1459,2636|F|mpi16b,tdi19,tsi15
+Toyota|Yaris|2000|2020|h|3885,1695,1510,2510|F|kr,nd
+Toyota|Corolla E120|2002|2006|s|4385,1710,1470,2600|F|zz,nd
+Toyota|Corolla E150|2007|2012|s|4540,1760,1465,2600|F|zr16,nd
+Toyota|Corolla E170|2013|2018|s|4620,1775,1465,2700|F|zr16,nd,zr
+Toyota|Corolla E210|2019|2026|s|4630,1780,1435,2700|F|m15,zr
+Toyota|Auris|2007|2018|h|4330,1760,1475,2600|F|zr16,nd
+Toyota|Hilux|2005|2026|p|5325,1855,1815,3085|A|gd
+Honda|Civic 7|2001|2005|s|4455,1695,1440,2620|F|d16
+Honda|Civic 8|2006|2011|s|4540,1750,1435,2700|F|r18
+Honda|Civic 9|2012|2016|s|4545,1755,1435,2675|F|r18
+Honda|Civic 10/11|2017|2025|s|4648,1799,1416,2700|F|l15
+Hyundai|Getz|2002|2011|h|3825,1665,1490,2455|F|g4ed
+Hyundai|Accent|2000|2012|s|4280,1695,1470,2500|F|g4ed
+Hyundai|Accent Blue|2012|2018|s|4370,1700,1457,2570|F|kappa,u2
+Hyundai|i20|2009|2024|h|4040,1750,1450,2580|F|kappa,tgdi
+Hyundai|i30|2008|2024|h|4340,1795,1455,2650|F|g4ed,u2,tgdi
+Hyundai|Elantra|2012|2020|s|4570,1800,1450,2700|F|u2,g4ed
+Hyundai|Tucson|2005|2020|u|4475,1850,1660,2670|F|u2
+Hyundai|Ioniq 5|2022|2026|u|4635,1890,1605,3000|R|=125/58/58 kWh,=168/84/84 kWh
+Kia|Rio|2012|2022|h|4065,1725,1450,2580|F|kappa,tgdi
+Kia|Ceed|2007|2024|h|4310,1800,1447,2650|F|kappa,u2
+Kia|Sportage|2011|2021|u|4480,1855,1645,2670|F|u2
+Nissan|Micra|2003|2016|h|3825,1665,1520,2450|F|k9k
+Nissan|Qashqai|2007|2024|u|4394,1806,1590,2646|F|k9k,h5h
+Volvo|S60|2011|2018|s|4635,1865,1484,2776|F|d4
+Volvo|XC60|2014|2022|u|4688,1902,1658,2865|A|d4
+Tesla|Model 3|2019|2026|s|4694,1849,1443,2875|A|=324/79/Long Range AWD
+Tesla|Model Y|2022|2026|u|4751,1921,1624,2890|R|=220/62/RWD
+BYD|Atto 3|2023|2026|u|4455,1875,1615,2720|F|=150/60/60 kWh`;
+const BT={h:'hatch',s:'sedan',u:'suv',p:'pickup',v:'van'};
+const ENGINES=CARS.split('\n').flatMap(line=>{
+ const [brand,name,y0,y1,b,dim,wd,list]=line.split('|'), base={brand,years:[+y0,+y1],body:BT[b],dim:dim.split(',').map(Number),wd};
+ return list.split(',').map(m=>{
+  if(m[0]==='='){const [kw,kwh,label]=m.slice(1).split('/');return {...base,wd:/AWD|4x4|4More|quattro|4MATIC|xDrive|Dual/i.test(label)?'A':base.wd,model:name+' '+label,fuel:'ev',kw:+kw,kwh:+kwh}}
+  const [a,c]=m.split('='), key=c||a, f=FAM[key], label=c?(name.startsWith('X')?'xDrive'+a+EN[key].replace(/ .*/,''):(a+EN[key]).replace(/ \(.*/,'')):EN[key];
+  return {...base,...f,model:name+' '+label};
+ });
+});
+const FIRE={I3:[0,240,480],I4:[0,540,180,360],I6:[0,480,240,600,120,360],V6:[0,480,240,120,600,360]};
+const ORDER={I3:'1-2-3',I4:'1-3-4-2',I6:'1-5-3-6-2-4',V6:'1-4-3-6-2-5'};
+
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let lang=L[store.get('ex-lang')]?store.get('ex-lang'):'tr';
+let eng=ENGINES.find(e=>e.brand+'|'+e.model===store.get('ex-car'))||ENGINES.find(e=>e.model==='Golf 7 2.0 TDI'), year=eng.years[1], fuelF='all';
+let hood=false,carView=false,slow=false,pedal=false,load=0,base=850,rpm=850;
+const isEV=()=>eng.fuel==='ev';
+let running=false,xray=true,soundOn=true,gear=1,selected=null,hovered=null,theta=90;
+const T=k=>L[lang].ui[UIK.indexOf(k)];
+const PN=k=>L[lang].p[PK.indexOf(k)];
+
+// ek arayüz: ev,gas,carview,engview,power,battery,wd,fwd,rwd,awd,evdesc,carnote | parçalar: stator rotor inverter reducer battery body chassis wheel brake susp diff axle radiator steering seat tank emotor
+function more(k,ui,p){L[k].ui.push(...ui.split('|'));L[k].p.push(...p.trim().split('\n').map(l=>l.split('~')))}
+more('tr','Elektrik|GAZ (basılı tut)|🚗 Aracın içinde gör|🔧 Sadece motor|Güç|Batarya|Çekiş|Önden çekiş|Arkadan itiş|Dört çeker|Elektrikli motorda dört zaman yoktur: inverter bataryanın akımını döner manyetik alana çevirir, rotor bu alanı takip ederek döner.|Araç gövdeleri kasa tipine göre genel çizimlerdir; elektrik motorunun iç yapısı temsilîdir.',
+`Stator~Sabit sargılardır. Akım verildiğinde döner manyetik alan oluşturur.
+Rotor~Mıknatıslı dönen parçadır; manyetik alanı takip ederek tork üretir.
+İnverter~Bataryanın doğru akımını motorun ihtiyaç duyduğu alternatif akıma çevirir.
+Redüksiyon dişlisi~Motorun yüksek devrini düşürüp tekerlek torkunu artırır.
+Yüksek voltaj bataryası~Elektrik enerjisini depolar; tabana yerleştirilerek ağırlık merkezini alçaltır.
+Araç gövdesi~Yolcuları koruyan ve aerodinamiği belirleyen dış yapıdır.
+Şasi~Motor, süspansiyon ve gövde yüklerini taşıyan iskelettir.
+Tekerlek~Lastik ve janttan oluşur; torku yola aktarır.
+Disk fren~Kaliper balataları diske sıkarak aracı yavaşlatır.
+Süspansiyon~Yay ve amortisör yol darbelerini sönümler, tekeri yolda tutar.
+Diferansiyel~Gücü iki tekerleğe dağıtır ve virajda farklı hızlarda dönmelerini sağlar.
+Aks~Diferansiyelden tekerleğe dönüş hareketini taşır.
+Radyatör~Isınan soğutma suyunu hava akımıyla soğutur.
+Direksiyon~Sürücünün hareketini ön tekerleklere iletir.
+Koltuk~Sürücü ve yolcuların oturduğu güvenlik donanımıdır.
+Yakıt deposu~Yakıtı güvenli şekilde saklar.
+Elektrik motoru~Elektrik enerjisini doğrudan dönme hareketine çevirir.`);
+more('en','Electric|GAS (hold)|🚗 View inside the car|🔧 Engine only|Power|Battery|Drivetrain|Front-wheel drive|Rear-wheel drive|All-wheel drive|An electric motor has no four strokes: the inverter turns battery current into a rotating magnetic field that the rotor follows.|Vehicle bodies are generic drawings per body type; electric motor internals are representative.',
+`Stator~Fixed windings that create a rotating magnetic field.
+Rotor~The spinning magnets that follow the field and produce torque.
+Inverter~Turns the battery’s direct current into alternating current for the motor.
+Reduction gear~Lowers the high motor speed and raises wheel torque.
+High-voltage battery~Stores energy; mounted in the floor to lower the centre of gravity.
+Body~The outer structure that protects occupants and shapes aerodynamics.
+Chassis~The frame carrying engine, suspension and body loads.
+Wheel~Tyre and rim that put torque onto the road.
+Disc brake~The caliper squeezes pads onto the disc to slow the car.
+Suspension~Spring and damper absorb bumps and keep the tyre on the road.
+Differential~Splits power between two wheels and lets them turn at different speeds in corners.
+Axle shaft~Carries rotation from the differential to the wheel.
+Radiator~Cools the hot coolant with airflow.
+Steering~Passes the driver’s input to the front wheels.
+Seat~Holds driver and passengers safely.
+Fuel tank~Stores fuel safely.
+Electric motor~Turns electrical energy directly into rotation.`);
+more('de','Elektro|GAS (halten)|🚗 Im Fahrzeug ansehen|🔧 Nur Antrieb|Leistung|Batterie|Antrieb|Frontantrieb|Heckantrieb|Allrad|Ein Elektromotor hat keine vier Takte: Der Wechselrichter erzeugt aus Batteriestrom ein Drehfeld, dem der Rotor folgt.|Karosserien sind allgemeine Darstellungen je Bauart; das Innere des E-Motors ist schematisch.',
+`Stator~Feste Wicklungen, die ein magnetisches Drehfeld erzeugen.
+Rotor~Drehende Magnete, die dem Feld folgen und Drehmoment liefern.
+Wechselrichter~Macht aus Gleichstrom der Batterie Wechselstrom für den Motor.
+Untersetzungsgetriebe~Senkt die hohe Motordrehzahl und erhöht das Radmoment.
+Hochvoltbatterie~Speichert Energie; im Boden senkt sie den Schwerpunkt.
+Karosserie~Äußere Struktur zum Insassenschutz und für die Aerodynamik.
+Fahrgestell~Trägt Motor, Fahrwerk und Aufbau.
+Rad~Reifen und Felge bringen das Drehmoment auf die Straße.
+Scheibenbremse~Der Sattel presst Beläge an die Scheibe und verzögert.
+Federung~Feder und Dämpfer schlucken Stöße und halten den Reifen am Boden.
+Differenzial~Verteilt die Kraft auf zwei Räder und erlaubt unterschiedliche Drehzahlen.
+Antriebswelle~Führt die Drehung vom Differenzial zum Rad.
+Kühler~Kühlt das heiße Kühlmittel mit Fahrtwind.
+Lenkung~Überträgt die Lenkbewegung auf die Vorderräder.
+Sitz~Hält Fahrer und Insassen sicher.
+Kraftstofftank~Speichert den Kraftstoff sicher.
+Elektromotor~Wandelt Strom direkt in Drehung um.`);
+more('ru','Электро|ГАЗ (удерживать)|🚗 Показать в автомобиле|🔧 Только двигатель|Мощность|Батарея|Привод|Передний|Задний|Полный|У электромотора нет четырёх тактов: инвертор превращает ток батареи во вращающееся магнитное поле, за которым следует ротор.|Кузова изображены обобщённо по типу; внутреннее устройство электромотора условное.',
+`Статор~Неподвижные обмотки, создающие вращающееся магнитное поле.
+Ротор~Вращающиеся магниты, следующие за полем и создающие момент.
+Инвертор~Преобразует постоянный ток батареи в переменный.
+Редуктор~Снижает высокие обороты мотора и повышает момент на колёсах.
+Высоковольтная батарея~Хранит энергию; в полу понижает центр тяжести.
+Кузов~Внешняя конструкция, защищающая людей и задающая аэродинамику.
+Шасси~Несёт нагрузки двигателя, подвески и кузова.
+Колесо~Шина и диск передают момент на дорогу.
+Дисковый тормоз~Суппорт прижимает колодки к диску.
+Подвеска~Пружина и амортизатор гасят удары и прижимают колесо.
+Дифференциал~Делит мощность между колёсами и позволяет им вращаться по-разному.
+Полуось~Передаёт вращение от дифференциала к колесу.
+Радиатор~Охлаждает жидкость потоком воздуха.
+Рулевое управление~Передаёт поворот руля передним колёсам.
+Сиденье~Надёжно удерживает водителя и пассажиров.
+Топливный бак~Безопасно хранит топливо.
+Электродвигатель~Напрямую превращает электричество во вращение.`);
+more('az','Elektrik|QAZ (basılı saxla)|🚗 Avtomobilin içində bax|🔧 Yalnız mühərrik|Güc|Batareya|Ötürücü|Ön ötürücü|Arxa ötürücü|Tam ötürücü|Elektrik mühərrikində dörd takt yoxdur: invertor batareya cərəyanını fırlanan maqnit sahəsinə çevirir, rotor onu izləyir.|Kuzovlar tipinə görə ümumi çəkilib; elektrik mühərrikinin daxili quruluşu şərtidir.',
+`Stator~Fırlanan maqnit sahəsi yaradan tərpənməz sarğılardır.
+Rotor~Sahəni izləyib moment yaradan fırlanan maqnitlərdir.
+İnvertor~Batareyanın sabit cərəyanını dəyişən cərəyana çevirir.
+Reduktor~Yüksək dövrü azaldıb təkər momentini artırır.
+Yüksək gərginlikli batareya~Enerjini saxlayır, döşəmədə yerləşir.
+Kuzov~Sərnişinləri qoruyan xarici quruluşdur.
+Şassi~Mühərrik, asqı və kuzovun yükünü daşıyır.
+Təkər~Şin və disk momenti yola ötürür.
+Disk əyləci~Kaliper qəlibləri diskə sıxır.
+Asqı~Yay və amortizator zərbələri udur.
+Diferensial~Gücü iki təkərə bölür.
+Yarımox~Fırlanmanı diferensialdan təkərə aparır.
+Radiator~Soyutma mayesini hava ilə soyudur.
+Sükan~Sürücünün hərəkətini ön təkərlərə ötürür.
+Oturacaq~Sürücü və sərnişinləri saxlayır.
+Yanacaq çəni~Yanacağı təhlükəsiz saxlayır.
+Elektrik mühərriki~Elektriki birbaşa fırlanmaya çevirir.`);
+more('cs','Elektro|PLYN (držte)|🚗 Zobrazit ve voze|🔧 Jen motor|Výkon|Baterie|Pohon|Pohon předních kol|Pohon zadních kol|Pohon všech kol|Elektromotor nemá čtyři doby: měnič vytváří z proudu baterie točivé pole, které rotor sleduje.|Karoserie jsou obecné kresby podle typu; vnitřek elektromotoru je schematický.',
+`Stator~Pevné vinutí vytvářející točivé magnetické pole.
+Rotor~Otáčející se magnety, které sledují pole a dávají moment.
+Měnič~Mění stejnosměrný proud baterie na střídavý.
+Redukční převod~Snižuje vysoké otáčky a zvyšuje moment na kolech.
+Vysokonapěťová baterie~Ukládá energii; v podlaze snižuje těžiště.
+Karoserie~Vnější stavba chránící posádku.
+Podvozek~Nese motor, zavěšení a karoserii.
+Kolo~Pneumatika a ráfek přenášejí moment na silnici.
+Kotoučová brzda~Třmen tlačí destičky na kotouč.
+Odpružení~Pružina a tlumič pohlcují nerovnosti.
+Diferenciál~Dělí výkon mezi kola a umožňuje různé otáčky.
+Poloosa~Vede otáčení od diferenciálu ke kolu.
+Chladič~Ochlazuje kapalinu proudem vzduchu.
+Řízení~Přenáší pohyb volantu na přední kola.
+Sedadlo~Bezpečně drží posádku.
+Palivová nádrž~Bezpečně uchovává palivo.
+Elektromotor~Přímo mění elektřinu na otáčení.`);
+more('ja','電気|アクセル（長押し）|🚗 車体の中で見る|🔧 エンジンのみ|出力|バッテリー|駆動方式|前輪駆動|後輪駆動|四輪駆動|電気モーターに4行程はありません。インバーターが電池の電流を回転磁界に変え、ローターがそれに追従します。|車体は形式ごとの一般的な図で、モーター内部は模式的です。',
+`ステーター~回転磁界を作る固定巻線です。
+ローター~磁界に追従してトルクを生む回転磁石です。
+インバーター~電池の直流をモーター用の交流に変えます。
+減速ギア~高い回転を下げ、車輪のトルクを高めます。
+高電圧バッテリー~電力を蓄え、床に置いて重心を下げます。
+ボディ~乗員を守り、空力を左右する外側の構造です。
+シャシー~エンジン、サスペンション、車体を支えます。
+ホイール~タイヤとリムがトルクを路面に伝えます。
+ディスクブレーキ~キャリパーがパッドをディスクに押し付けます。
+サスペンション~ばねとダンパーが衝撃を吸収します。
+デファレンシャル~左右の車輪に力を分け、回転差を許します。
+ドライブシャフト~デフから車輪へ回転を伝えます。
+ラジエーター~冷却水を風で冷やします。
+ステアリング~操作を前輪に伝えます。
+シート~乗員を安全に支えます。
+燃料タンク~燃料を安全に蓄えます。
+電気モーター~電力を直接回転に変えます。`);
+more('uk','Електро|ГАЗ (тримати)|🚗 Показати в авто|🔧 Лише двигун|Потужність|Батарея|Привід|Передній|Задній|Повний|Електродвигун не має чотирьох тактів: інвертор перетворює струм батареї на обертове поле, за яким рухається ротор.|Кузови зображено узагальнено за типом; будова електромотора умовна.',
+`Статор~Нерухомі обмотки, що створюють обертове поле.
+Ротор~Магніти, що обертаються за полем і дають момент.
+Інвертор~Перетворює постійний струм батареї на змінний.
+Редуктор~Знижує високі оберти та підвищує момент на колесах.
+Високовольтна батарея~Зберігає енергію; у підлозі знижує центр ваги.
+Кузов~Зовнішня конструкція, що захищає людей.
+Шасі~Несе двигун, підвіску та кузов.
+Колесо~Шина й диск передають момент на дорогу.
+Дискове гальмо~Супорт притискає колодки до диска.
+Підвіска~Пружина й амортизатор гасять удари.
+Диференціал~Ділить потужність між колесами.
+Піввісь~Передає обертання від диференціала до колеса.
+Радіатор~Охолоджує рідину потоком повітря.
+Кермо~Передає поворот передним колесам.
+Сидіння~Надійно утримує людей.
+Паливний бак~Безпечно зберігає паливо.
+Електродвигун~Прямо перетворює електрику на обертання.`);
+more('fr','Électrique|GAZ (maintenir)|🚗 Voir dans la voiture|🔧 Moteur seul|Puissance|Batterie|Transmission|Traction avant|Propulsion|Transmission intégrale|Un moteur électrique n’a pas quatre temps : l’onduleur crée un champ tournant que le rotor suit.|Les carrosseries sont génériques par type ; l’intérieur du moteur électrique est schématique.',
+`Stator~Bobinages fixes créant un champ magnétique tournant.
+Rotor~Aimants tournants qui suivent le champ et produisent le couple.
+Onduleur~Change le courant continu de la batterie en alternatif.
+Réducteur~Abaisse le régime élevé et augmente le couple aux roues.
+Batterie haute tension~Stocke l’énergie ; au plancher elle abaisse le centre de gravité.
+Carrosserie~Structure extérieure protégeant les occupants.
+Châssis~Porte moteur, suspension et caisse.
+Roue~Pneu et jante transmettent le couple à la route.
+Frein à disque~L’étrier serre les plaquettes sur le disque.
+Suspension~Ressort et amortisseur absorbent les chocs.
+Différentiel~Répartit la puissance entre deux roues.
+Arbre de roue~Transmet la rotation du différentiel à la roue.
+Radiateur~Refroidit le liquide avec l’air.
+Direction~Transmet le volant aux roues avant.
+Siège~Maintient les occupants en sécurité.
+Réservoir~Stocke le carburant en sécurité.
+Moteur électrique~Transforme l’électricité en rotation.`);
+more('it','Elettrico|GAS (tieni premuto)|🚗 Vedi nell’auto|🔧 Solo motore|Potenza|Batteria|Trazione|Anteriore|Posteriore|Integrale|Il motore elettrico non ha quattro tempi: l’inverter crea un campo rotante che il rotore insegue.|Le carrozzerie sono disegni generici per tipo; l’interno del motore elettrico è schematico.',
+`Statore~Avvolgimenti fissi che creano un campo rotante.
+Rotore~Magneti rotanti che seguono il campo e danno coppia.
+Inverter~Trasforma la corrente continua della batteria in alternata.
+Riduttore~Abbassa i giri elevati e aumenta la coppia alle ruote.
+Batteria ad alta tensione~Accumula energia; nel pianale abbassa il baricentro.
+Carrozzeria~Struttura esterna che protegge gli occupanti.
+Telaio~Sostiene motore, sospensioni e scocca.
+Ruota~Pneumatico e cerchio portano la coppia a terra.
+Freno a disco~La pinza stringe le pastiglie sul disco.
+Sospensione~Molla e ammortizzatore assorbono i colpi.
+Differenziale~Divide la potenza tra due ruote.
+Semiasse~Porta la rotazione dal differenziale alla ruota.
+Radiatore~Raffredda il liquido con l’aria.
+Sterzo~Trasmette il volante alle ruote anteriori.
+Sedile~Trattiene in sicurezza gli occupanti.
+Serbatoio~Conserva il carburante in sicurezza.
+Motore elettrico~Converte l’elettricità in rotazione.`);
+const ES_PARTS=`Estátor~Bobinas fijas que crean un campo magnético giratorio.
+Rotor~Imanes giratorios que siguen el campo y dan par.
+Inversor~Convierte la corriente continua de la batería en alterna.
+Reductora~Baja las altas revoluciones y aumenta el par en las ruedas.
+Batería de alto voltaje~Almacena energía; en el piso baja el centro de gravedad.
+Carrocería~Estructura exterior que protege a los ocupantes.
+Chasis~Soporta motor, suspensión y carrocería.
+Rueda~Neumático y llanta llevan el par al suelo.
+Freno de disco~La pinza aprieta las pastillas contra el disco.
+Suspensión~Muelle y amortiguador absorben los baches.
+Diferencial~Reparte la potencia entre dos ruedas.
+Semieje~Lleva el giro del diferencial a la rueda.
+Radiador~Enfría el refrigerante con aire.
+Dirección~Transmite el volante a las ruedas delanteras.
+Asiento~Sujeta con seguridad a los ocupantes.
+Depósito de combustible~Guarda el combustible con seguridad.
+Motor eléctrico~Convierte la electricidad en giro.`;
+const ES_UI='Eléctrico|ACELERAR (mantener)|🚗 Ver dentro del coche|🔧 Solo motor|Potencia|Batería|Tracción|Delantera|Trasera|Total|Un motor eléctrico no tiene cuatro tiempos: el inversor crea un campo giratorio que el rotor sigue.|Las carrocerías son dibujos genéricos por tipo; el interior del motor eléctrico es esquemático.';
+L['es-mx'].p=L['es-mx'].p.map(x=>[...x]);
+more('es',ES_UI,ES_PARTS);
+more('es-mx',ES_UI.replace('coche','auto'),ES_PARTS.replace('Estátor','Estator').replace('Rueda~Neumático y llanta','Rueda~Llanta y rin').replace('Muelle','Resorte').replace('Depósito de combustible','Tanque de combustible'));
+more('hu','Elektromos|GÁZ (tartsa nyomva)|🚗 Megtekintés az autóban|🔧 Csak a motor|Teljesítmény|Akkumulátor|Hajtás|Elsőkerék-hajtás|Hátsókerék-hajtás|Összkerékhajtás|A villanymotornak nincs négy üteme: az inverter forgó mágneses teret hoz létre, amelyet a forgórész követ.|A karosszériák típusonkénti általános rajzok; a villanymotor belseje vázlatos.',
+`Állórész~Álló tekercsek, amelyek forgó mágneses teret keltenek.
+Forgórész~A teret követő, nyomatékot adó forgó mágnesek.
+Inverter~Az akkumulátor egyenáramát váltóárammá alakítja.
+Reduktor~Csökkenti a magas fordulatot és növeli a keréknyomatékot.
+Nagyfeszültségű akkumulátor~Tárolja az energiát; a padlóban lejjebb viszi a súlypontot.
+Karosszéria~Az utasokat védő külső szerkezet.
+Alváz~A motort, futóművet és felépítményt hordozza.
+Kerék~Gumi és felni adja át a nyomatékot az útnak.
+Tárcsafék~A féknyereg a betéteket a tárcsához szorítja.
+Felfüggesztés~Rugó és lengéscsillapító nyeli el az ütéseket.
+Differenciálmű~Elosztja az erőt két kerék között.
+Féltengely~A differenciálműtől a kerékhez viszi a forgást.
+Hűtő~Levegővel hűti a folyadékot.
+Kormánymű~Az első kerekekre viszi a kormányzást.
+Ülés~Biztonságosan tartja az utasokat.
+Üzemanyagtartály~Biztonságosan tárolja az üzemanyagot.
+Villanymotor~Az áramot közvetlenül forgássá alakítja.`);
+more('ar','كهرباء|دواسة الوقود (اضغط باستمرار)|🚗 العرض داخل السيارة|🔧 المحرك فقط|القدرة|البطارية|الدفع|دفع أمامي|دفع خلفي|دفع رباعي|لا توجد أشواط أربعة في المحرك الكهربائي: يحوّل العاكس تيار البطارية إلى مجال دوّار يتبعه العضو الدوار.|هياكل السيارات رسوم عامة حسب النوع، وداخل المحرك الكهربائي تمثيلي.',
+`العضو الثابت~ملفات ثابتة تولد مجالًا مغناطيسيًا دوارًا.
+العضو الدوار~مغانط دوارة تتبع المجال وتنتج العزم.
+العاكس~يحول التيار المستمر من البطارية إلى متردد.
+ترس التخفيض~يخفض السرعة العالية ويزيد عزم العجلات.
+بطارية الجهد العالي~تخزن الطاقة، ووضعها في الأرضية يخفض مركز الثقل.
+هيكل السيارة~البنية الخارجية التي تحمي الركاب.
+الشاسيه~يحمل المحرك والتعليق والهيكل.
+العجلة~الإطار والجنط ينقلان العزم إلى الطريق.
+فرامل قرصية~يضغط الفك البطانات على القرص.
+نظام التعليق~النابض والمخمد يمتصان الصدمات.
+الترس التفاضلي~يوزع القدرة بين العجلتين.
+عمود المحور~ينقل الدوران من التفاضلي إلى العجلة.
+المشع~يبرد سائل التبريد بالهواء.
+المقود~ينقل حركة السائق إلى العجلات الأمامية.
+المقعد~يثبت السائق والركاب بأمان.
+خزان الوقود~يحفظ الوقود بأمان.
+المحرك الكهربائي~يحول الكهرباء مباشرة إلى دوران.`);
+more('kk','Электр|ГАЗ (басып тұрыңыз)|🚗 Көлік ішінде көру|🔧 Тек қозғалтқыш|Қуат|Батарея|Жетек|Алдыңғы жетек|Артқы жетек|Толық жетек|Электр қозғалтқышында төрт такт жоқ: инвертор айналмалы магнит өрісін жасайды, ротор соған ереді.|Шанақтар түріне қарай жалпы сызылған; электр қозғалтқышының іші шартты.',
+`Статор~Айналмалы магнит өрісін жасайтын қозғалмайтын орамалар.
+Ротор~Өріске еріп, момент беретін айналмалы магниттер.
+Инвертор~Батареяның тұрақты тогын айнымалы токқа түрлендіреді.
+Редуктор~Жоғары айналымды азайтып, дөңгелек моментін арттырады.
+Жоғары кернеулі батарея~Энергияны сақтайды, еденде орналасады.
+Шанақ~Адамдарды қорғайтын сыртқы құрылым.
+Шасси~Қозғалтқыш пен аспаны көтереді.
+Дөңгелек~Шина мен диск моментті жолға береді.
+Дискілі тежегіш~Суппорт қалыптарды дискіге қысады.
+Аспа~Серіппе мен амортизатор соққыны сіңіреді.
+Дифференциал~Қуатты екі дөңгелекке бөледі.
+Жартылай ось~Айналуды дөңгелекке жеткізеді.
+Радиатор~Сұйықтықты ауамен салқындатады.
+Рульдік басқару~Бұрылысты алдыңғы дөңгелектерге береді.
+Орындық~Жүргізуші мен жолаушыны ұстайды.
+Жанармай багы~Отынды қауіпсіз сақтайды.
+Электр қозғалтқышы~Электрді тікелей айналуға түрлендіреді.`);
+more('uz','Elektr|GAZ (bosib turing)|🚗 Mashina ichida koʻrish|🔧 Faqat dvigatel|Quvvat|Batareya|Yuritma|Old yuritma|Orqa yuritma|Toʻliq yuritma|Elektr motorida toʻrt takt yoʻq: invertor aylanuvchi magnit maydon hosil qiladi, rotor unga ergashadi.|Kuzovlar turiga qarab umumiy chizilgan; elektr motorining ichi shartli.',
+`Stator~Aylanuvchi magnit maydon hosil qiluvchi qoʻzgʻalmas chulgʻamlar.
+Rotor~Maydonga ergashib moment beruvchi aylanuvchi magnitlar.
+Invertor~Batareyaning oʻzgarmas tokini oʻzgaruvchan tokka aylantiradi.
+Reduktor~Yuqori aylanishni kamaytirib, gʻildirak momentini oshiradi.
+Yuqori kuchlanishli batareya~Energiyani saqlaydi, polda joylashadi.
+Kuzov~Odamlarni himoyalovchi tashqi tuzilma.
+Shassi~Dvigatel va osmani koʻtarib turadi.
+Gʻildirak~Shina va disk momentni yoʻlga uzatadi.
+Diskli tormoz~Support kolodkalarni diskka siqadi.
+Osma~Prujina va amortizator zarbalarni yutadi.
+Differensial~Quvvatni ikki gʻildirakka boʻladi.
+Yarim oʻq~Aylanishni gʻildirakka yetkazadi.
+Radiator~Suyuqlikni havo bilan sovitadi.
+Rul boshqaruvi~Burilishni old gʻildiraklarga uzatadi.
+Oʻrindiq~Haydovchi va yoʻlovchini ushlab turadi.
+Yoqilgʻi baki~Yoqilgʻini xavfsiz saqlaydi.
+Elektr motori~Elektrni toʻgʻridan-toʻgʻri aylanishga oʻtkazadi.`);
+
+// kaput görünümü: hood,hoodnote,indirect | hengine hbatt hfuse hbrake hservo hcool hwash hoil hdip hpsf hair hfuelf hcoil hlpg hfan
+function hoodLang(k,ui,p){more(k,ui,p)}
+hoodLang('tr','🛠 Kaput içi|EĞİTİM ŞEMASI: parçaların yeri araca göre değişir. Kesin yer için kullanım kılavuzuna bakın.|Ön yanma odalı (dolaylı)',
+`Motor~Aracın güç kaynağı. Sıcakken dokunmayın.
+Akü~Marş ve elektrik sistemine enerji verir. Sökerken önce eksi (−), takarken önce artı (+) kutup.
+Sigorta kutusu~Elektrik devrelerini aşırı akımdan korur. Yanan sigorta aynı amperle değiştirilir.
+Fren hidroliği haznesi~Seviye MIN–MAX arasında olmalı. Azalma kaçak veya balata aşınması göstergesi olabilir.
+Fren servosu (westinghouse)~Pedala uyguladığınız kuvveti artırır; motor çalışmazken pedal sertleşir.
+Soğutma suyu (antifriz) haznesi~Motor soğukken kontrol edin. Sıcak motorda kapağı asla açmayın.
+Cam suyu deposu~Ön cam yıkama suyu. Kışın donmaya karşı antifrizli cam suyu kullanın.
+Motor yağı doldurma kapağı~Motor yağı buradan eklenir.
+Yağ seviye çubuğu~Araç düz zeminde, motor durmuş ve biraz beklemişken bakılır; seviye MIN–MAX arasında olmalı.
+Hidrolik direksiyon haznesi~Direksiyonu kolaylaştıran sistemin yağı. Azalırsa direksiyon sertleşir.
+Hava filtresi~Motora giren havayı süzer. Kirlenirse çekiş düşer, yakıt tüketimi artar.
+Mazot (yakıt) filtresi~Mazottaki su ve pisliği tutar.
+Ateşleme bobini~Bujilere yüksek gerilim üretir.
+LPG regülatörü~Sıvı LPG'yi gaza çevirip basıncını ayarlar.
+Soğutma fanı~Araç yavaşken radyatörden hava çeker. Motor kapalıyken de dönebilir; elinizi uzak tutun.`);
+hoodLang('en','🛠 Under the hood|TRAINING DIAGRAM: part positions differ between cars. Check the owner’s manual.|Indirect (pre-chamber)',
+`Engine~The power source. Do not touch when hot.
+Battery~Powers the starter and electrics. Disconnect negative (−) first; reconnect positive (+) first.
+Fuse box~Protects circuits from overcurrent. Replace a blown fuse with the same rating.
+Brake fluid reservoir~Keep the level between MIN and MAX. A drop can mean a leak or worn pads.
+Brake servo~Multiplies pedal force; the pedal goes hard when the engine is off.
+Coolant tank~Check when cold. Never open the cap on a hot engine.
+Washer fluid tank~Windscreen washing water. Use antifreeze fluid in winter.
+Oil filler cap~Engine oil is added here.
+Dipstick~Check on level ground, engine off for a few minutes; level between MIN and MAX.
+Power steering reservoir~Fluid of the steering assist. If low, steering gets heavy.
+Air filter~Cleans intake air. When dirty, power drops and consumption rises.
+Diesel fuel filter~Traps water and dirt in the diesel.
+Ignition coil~Makes high voltage for the spark plugs.
+LPG regulator~Turns liquid LPG into gas at the right pressure.
+Cooling fan~Pulls air through the radiator. It may start with the engine off; keep hands away.`);
+hoodLang('de','🛠 Motorraum|Die Anordnung im Motorraum ist beispielhaft; in Ihrem Fahrzeug kann sie abweichen. Siehe Betriebsanleitung.|Indirekt (Vorkammer)',
+`Motor~Antriebsquelle. Heiß nicht berühren.
+Batterie~Versorgt Anlasser und Elektrik. Zuerst Minus (−) abklemmen, zuerst Plus (+) anklemmen.
+Sicherungskasten~Schützt vor Überstrom. Sicherung nur mit gleichem Wert ersetzen.
+Bremsflüssigkeitsbehälter~Stand zwischen MIN und MAX. Abfall kann Leck oder Verschleiß bedeuten.
+Bremskraftverstärker~Verstärkt die Pedalkraft; bei Motor aus wird das Pedal hart.
+Kühlmittelbehälter~Kalt prüfen. Deckel nie bei heißem Motor öffnen.
+Waschwasserbehälter~Für die Scheiben. Im Winter mit Frostschutz.
+Öleinfülldeckel~Hier wird Motoröl nachgefüllt.
+Ölmessstab~Eben stehend, Motor kurz aus; Stand zwischen MIN und MAX.
+Servolenkungsbehälter~Öl der Lenkhilfe. Bei Mangel wird die Lenkung schwer.
+Luftfilter~Reinigt die Ansaugluft. Verschmutzt sinkt die Leistung.
+Dieselfilter~Hält Wasser und Schmutz zurück.
+Zündspule~Erzeugt Hochspannung für die Zündkerzen.
+LPG-Verdampfer~Macht aus Flüssiggas Gas mit passendem Druck.
+Kühlerlüfter~Zieht Luft durch den Kühler. Kann auch bei Motor aus anlaufen.`);
+hoodLang('ru','🛠 Под капотом|Расположение под капотом условное; в вашем автомобиле оно может отличаться. Смотрите руководство.|Непрямой (форкамера)',
+`Двигатель~Источник мощности. Горячий не трогать.
+Аккумулятор~Питает стартер и электрику. Сначала снимают минус (−), подключают сначала плюс (+).
+Блок предохранителей~Защищает цепи. Меняйте на тот же номинал.
+Бачок тормозной жидкости~Уровень между MIN и MAX. Падение — возможна утечка или износ колодок.
+Усилитель тормозов~Увеличивает усилие; при заглушенном моторе педаль жёсткая.
+Бачок охлаждающей жидкости~Проверять на холодную. Не открывать на горячем двигателе.
+Бачок омывателя~Для стёкол. Зимой — незамерзающая жидкость.
+Крышка маслозаливной горловины~Сюда доливают масло.
+Масляный щуп~На ровном месте при заглушенном моторе; уровень между MIN и MAX.
+Бачок гидроусилителя~Жидкость руля. При нехватке руль тяжелеет.
+Воздушный фильтр~Очищает воздух. Грязный снижает мощность.
+Топливный фильтр дизеля~Задерживает воду и грязь.
+Катушка зажигания~Даёт высокое напряжение свечам.
+Редуктор ГБО~Превращает жидкий газ в газ нужного давления.
+Вентилятор охлаждения~Может включиться и при заглушенном моторе; берегите руки.`);
+hoodLang('az','🛠 Kapot altı|Kapot altı yerləşimi şərtidir; avtomobilinizdə fərqli ola bilər. Təlimat kitabçasına baxın.|Dolayı (ön kamera)',
+`Mühərrik~Güc mənbəyi. İsti olanda toxunmayın.
+Akkumulyator~Starter və elektriki qidalandırır. Əvvəl mənfi (−) açılır, əvvəl müsbət (+) bağlanır.
+Qoruyucu qutusu~Dövrələri qoruyur. Eyni amperlə dəyişin.
+Əyləc mayesi çəni~Səviyyə MIN–MAX arasında olmalıdır.
+Əyləc gücləndiricisi~Pedal qüvvəsini artırır.
+Soyuducu maye çəni~Soyuq ikən yoxlayın. İsti mühərrikdə qapağı açmayın.
+Şüşəyuyan çəni~Qışda donmayan maye istifadə edin.
+Yağ doldurma qapağı~Mühərrik yağı buradan əlavə edilir.
+Yağ ölçmə çubuğu~Düz yerdə, mühərrik sönülü; səviyyə MIN–MAX arasında.
+Hidravlik sükan çəni~Azalarsa sükan ağırlaşır.
+Hava filtri~Havanı təmizləyir.
+Dizel yanacaq filtri~Su və çirki saxlayır.
+Alışdırma sarğacı~Şamlara yüksək gərginlik verir.
+LPG reduktoru~Maye qazı qaza çevirir.
+Soyutma ventilyatoru~Mühərrik sönülü olanda da işləyə bilər; əlinizi uzaq tutun.`);
+hoodLang('cs','🛠 Pod kapotou|Uspořádání je ilustrativní; ve vašem voze se může lišit. Viz návod.|Nepřímé (předkomůrka)',
+`Motor~Zdroj výkonu. Horkého se nedotýkejte.
+Akumulátor~Napájí startér a elektřinu. Nejdřív odpojte minus, nejdřív připojte plus.
+Pojistková skříň~Chrání obvody. Měňte za stejnou hodnotu.
+Nádržka brzdové kapaliny~Hladina mezi MIN a MAX.
+Posilovač brzd~Zesiluje sílu na pedál.
+Nádržka chladicí kapaliny~Kontrolujte za studena. Horkou neotvírejte.
+Nádržka ostřikovačů~V zimě nemrznoucí směs.
+Víčko plnění oleje~Zde se doplňuje olej.
+Měrka oleje~Na rovině, motor vypnutý; mezi MIN a MAX.
+Nádržka posilovače řízení~Při nedostatku ztěžkne řízení.
+Vzduchový filtr~Čistí nasávaný vzduch.
+Palivový filtr nafty~Zachytí vodu a nečistoty.
+Zapalovací cívka~Vysoké napětí pro svíčky.
+Regulátor LPG~Mění kapalný plyn na plynný.
+Ventilátor chladiče~Může se spustit i po vypnutí; nesahejte.`);
+hoodLang('ja','🛠 ボンネット内|配置は代表例です。実車と異なる場合があるため取扱説明書をご確認ください。|間接噴射（予燃焼室）',
+`エンジン~動力源です。熱いときは触らないでください。
+バッテリー~始動と電装の電源。外すときはマイナスから、付けるときはプラスから。
+ヒューズボックス~回路を保護します。同じ容量と交換します。
+ブレーキ液タンク~量はMINとMAXの間に。
+ブレーキ倍力装置~ペダルの力を増します。
+冷却水タンク~冷えた状態で確認。熱いときは開けないこと。
+ウォッシャー液タンク~冬は凍らない液を使います。
+オイル注入口~エンジンオイルを足す場所です。
+オイルレベルゲージ~平らな場所で停止後に確認。MINとMAXの間。
+パワステ液タンク~不足するとハンドルが重くなります。
+エアフィルター~吸気をきれいにします。
+燃料フィルター（軽油）~水分と汚れを取り除きます。
+点火コイル~プラグへ高電圧を送ります。
+LPGレギュレーター~液化ガスを気化して圧力を整えます。
+冷却ファン~停止中も回ることがあります。手を近づけないで。`);
+hoodLang('uk','🛠 Під капотом|Розташування умовне; у вашому авто може відрізнятися. Дивіться посібник.|Непрямий (форкамера)',
+`Двигун~Джерело потужності. Гарячий не чіпати.
+Акумулятор~Живить стартер і електрику. Спершу знімають мінус, під’єднують спершу плюс.
+Блок запобіжників~Захищає кола. Замінюйте на той самий номінал.
+Бачок гальмівної рідини~Рівень між MIN і MAX.
+Підсилювач гальм~Збільшує зусилля на педалі.
+Бачок охолоджувальної рідини~Перевіряти холодним. Гарячим не відкривати.
+Бачок омивача~Взимку незамерзаюча рідина.
+Кришка заливної горловини~Сюди доливають оливу.
+Масляний щуп~На рівному, двигун вимкнено; між MIN і MAX.
+Бачок гідропідсилювача~При нестачі кермо важчає.
+Повітряний фільтр~Очищує повітря.
+Паливний фільтр дизеля~Затримує воду й бруд.
+Котушка запалювання~Висока напруга для свічок.
+Редуктор ГБО~Перетворює рідкий газ на газоподібний.
+Вентилятор охолодження~Може ввімкнутися й після вимкнення; бережіть руки.`);
+hoodLang('fr','🛠 Sous le capot|La disposition est indicative ; elle peut différer sur votre voiture. Consultez la notice.|Indirecte (préchambre)',
+`Moteur~Source de puissance. Ne pas toucher à chaud.
+Batterie~Alimente démarreur et électricité. Débranchez le moins d’abord, rebranchez le plus d’abord.
+Boîte à fusibles~Protège les circuits. Même calibre au remplacement.
+Réservoir de liquide de frein~Niveau entre MIN et MAX.
+Servofrein~Amplifie l’effort sur la pédale.
+Vase de liquide de refroidissement~Contrôlez à froid. Ne jamais ouvrir à chaud.
+Réservoir de lave-glace~En hiver, produit antigel.
+Bouchon de remplissage d’huile~L’huile s’ajoute ici.
+Jauge d’huile~Sol plat, moteur arrêté ; entre MIN et MAX.
+Réservoir de direction assistée~S’il manque, la direction durcit.
+Filtre à air~Nettoie l’air admis.
+Filtre à gazole~Retient eau et impuretés.
+Bobine d’allumage~Haute tension pour les bougies.
+Détendeur GPL~Vaporise le GPL à la bonne pression.
+Ventilateur~Peut démarrer moteur coupé ; éloignez les mains.`);
+hoodLang('it','🛠 Vano motore|La disposizione è indicativa; sulla tua auto può variare. Consulta il manuale.|Indiretta (precamera)',
+`Motore~Fonte di potenza. Non toccare se caldo.
+Batteria~Alimenta avviamento ed elettrica. Stacca prima il negativo, ricollega prima il positivo.
+Scatola fusibili~Protegge i circuiti. Sostituire con pari valore.
+Serbatoio liquido freni~Livello tra MIN e MAX.
+Servofreno~Amplifica la forza sul pedale.
+Vaschetta refrigerante~Controllare a freddo. Mai aprire a caldo.
+Vaschetta lavavetri~In inverno liquido antigelo.
+Tappo olio~Qui si aggiunge l’olio.
+Asta dell’olio~In piano, motore spento; tra MIN e MAX.
+Serbatoio servosterzo~Se manca, lo sterzo si indurisce.
+Filtro aria~Pulisce l’aria aspirata.
+Filtro gasolio~Trattiene acqua e sporco.
+Bobina di accensione~Alta tensione alle candele.
+Riduttore GPL~Vaporizza il GPL alla giusta pressione.
+Ventola~Può partire a motore spento; tieni lontane le mani.`);
+const ES_HOOD=`Motor~Fuente de potencia. No tocar en caliente.
+Batería~Alimenta el arranque y la electricidad. Desconecte primero el negativo y conecte primero el positivo.
+Caja de fusibles~Protege los circuitos. Cambiar por el mismo valor.
+Depósito de líquido de frenos~Nivel entre MIN y MAX.
+Servofreno~Multiplica la fuerza del pedal.
+Depósito de refrigerante~Revisar en frío. Nunca abrir en caliente.
+Depósito del lavaparabrisas~En invierno, líquido anticongelante.
+Tapón de aceite~Aquí se añade aceite.
+Varilla de aceite~En llano y motor parado; entre MIN y MAX.
+Depósito de dirección asistida~Si falta, la dirección se endurece.
+Filtro de aire~Limpia el aire de admisión.
+Filtro de gasóleo~Retiene agua y suciedad.
+Bobina de encendido~Alta tensión para las bujías.
+Regulador de GLP~Vaporiza el GLP a la presión correcta.
+Ventilador~Puede arrancar con el motor apagado; aleje las manos.`;
+hoodLang('es','🛠 Bajo el capó|La disposición es orientativa; en su coche puede variar. Consulte el manual.|Indirecta (precámara)',ES_HOOD);
+hoodLang('es-mx','🛠 Bajo el cofre|La disposición es orientativa; en su auto puede variar. Consulte el manual.|Indirecta (precámara)',ES_HOOD.replace('Depósito de líquido','Recipiente de líquido').replace('Varilla de aceite','Bayoneta de aceite').replace('gasóleo','diésel').replace('Regulador de GLP~Vaporiza el GLP','Regulador de Gas LP~Vaporiza el Gas LP'));
+hoodLang('hu','🛠 Motortér|Az elrendezés szemléltető; az Ön autójában eltérhet. Lásd a kezelési útmutatót.|Közvetett (előkamrás)',
+`Motor~Az erőforrás. Forrón ne érintse.
+Akkumulátor~Az indítót és elektronikát táplálja. Előbb a negatívot vegye le, előbb a pozitívot kösse vissza.
+Biztosítéktábla~Védi az áramköröket. Azonos értékűre cserélje.
+Fékfolyadék-tartály~A szint MIN és MAX között.
+Fékrásegítő~Felerősíti a pedálerőt.
+Hűtőfolyadék-tartály~Hidegen ellenőrizze. Forrón ne nyissa.
+Ablakmosó tartály~Télen fagyálló folyadék.
+Olajbetöltő sapka~Itt tölthető az olaj.
+Olajnívópálca~Sík talajon, álló motornál; MIN és MAX között.
+Szervokormány tartály~Hiány esetén nehezebb a kormány.
+Levegőszűrő~Tisztítja a beszívott levegőt.
+Gázolajszűrő~Kiszűri a vizet és szennyet.
+Gyújtótekercs~Nagyfeszültség a gyertyákhoz.
+LPG nyomáscsökkentő~A folyékony gázt elpárologtatja.
+Hűtőventilátor~Álló motornál is elindulhat; ne nyúljon be.`);
+hoodLang('ar','🛠 تحت غطاء المحرك|التوزيع تمثيلي وقد يختلف في سيارتك. راجع دليل المالك.|غير مباشر (غرفة تمهيدية)',
+`المحرك~مصدر القدرة. لا تلمسه وهو ساخن.
+البطارية~تغذي بادئ الحركة والكهرباء. افصل السالب أولًا ووصّل الموجب أولًا.
+صندوق المنصهرات~يحمي الدوائر. استبدل بالقيمة نفسها.
+خزان زيت الفرامل~المستوى بين MIN وMAX.
+معزز الفرامل~يضاعف قوة الدواسة.
+خزان سائل التبريد~افحصه باردًا. لا تفتحه والمحرك ساخن.
+خزان ماء المساحات~استخدم سائلًا مانعًا للتجمد شتاءً.
+غطاء تعبئة الزيت~يضاف زيت المحرك من هنا.
+عصا قياس الزيت~على أرض مستوية والمحرك متوقف؛ بين MIN وMAX.
+خزان زيت المقود~نقصه يجعل المقود ثقيلًا.
+مرشح الهواء~ينقي الهواء الداخل.
+مرشح الديزل~يحجز الماء والشوائب.
+ملف الإشعال~جهد عالٍ لشمعات الإشعال.
+منظم الغاز~يحول الغاز السائل إلى بخار.
+مروحة التبريد~قد تعمل والمحرك متوقف؛ أبعد يديك.`);
+hoodLang('kk','🛠 Капот асты|Орналасуы шартты; сіздің көлікте өзгеше болуы мүмкін. Нұсқаулықты қараңыз.|Жанама (алдыңғы камера)',
+`Қозғалтқыш~Қуат көзі. Ыстық кезде ұстамаңыз.
+Аккумулятор~Стартер мен электрді қоректендіреді. Алдымен минусты ажыратып, алдымен плюсты қосады.
+Сақтандырғыш қорабы~Тізбектерді қорғайды.
+Тежегіш сұйықтығының бачогы~Деңгей MIN мен MAX арасында.
+Тежегіш күшейткіші~Педаль күшін арттырады.
+Салқындатқыш бачогы~Суық кезде тексеріңіз. Ыстық кезде ашпаңыз.
+Әйнек жуғыш бачогы~Қыста қатпайтын сұйықтық.
+Май құю қақпағы~Мотор майы осы жерден құйылады.
+Май өлшегіш~Тегіс жерде, мотор өшулі; MIN мен MAX арасында.
+Руль күшейткішінің бачогы~Азайса руль ауырлайды.
+Ауа сүзгісі~Кіретін ауаны тазартады.
+Дизель сүзгісі~Су мен кірді ұстайды.
+Оталдыру катушкасы~Білтелерге жоғары кернеу береді.
+LPG редукторы~Сұйық газды буға айналдырады.
+Салқындату желдеткіші~Мотор өшкенде де қосылуы мүмкін.`);
+hoodLang('uz','🛠 Kapot osti|Joylashuv shartli; mashinangizda boshqacha boʻlishi mumkin. Qoʻllanmaga qarang.|Bilvosita (old kamera)',
+`Dvigatel~Quvvat manbai. Issiqligida tegmang.
+Akkumulyator~Starter va elektrni taʼminlaydi. Avval minus uziladi, avval plyus ulanadi.
+Saqlagichlar qutisi~Zanjirlarni himoya qiladi.
+Tormoz suyuqligi idishi~Sath MIN va MAX orasida.
+Tormoz kuchaytirgichi~Pedal kuchini oshiradi.
+Sovutish suyuqligi idishi~Sovuqligida tekshiring. Issiqligida ochmang.
+Oyna yuvish idishi~Qishda muzlamaydigan suyuqlik.
+Moy quyish qopqogʻi~Motor moyi shu yerdan quyiladi.
+Moy oʻlchagich~Tekis joyda, motor oʻchiq; MIN va MAX orasida.
+Rul kuchaytirgichi idishi~Kamaysa rul ogʻirlashadi.
+Havo filtri~Kirayotgan havoni tozalaydi.
+Dizel filtri~Suv va kirni ushlaydi.
+Oʻt oldirish gʻaltagi~Shamlarga yuqori kuchlanish beradi.
+LPG reduktori~Suyuq gazni bugʻga aylantiradi.
+Sovutish ventilyatori~Motor oʻchganda ham ishlashi mumkin.`);
+
+/* ---------- Sahne ---------- */
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true})}
+catch(e){$('err').style.display='grid';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const stage=$('stage');stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(35,1,.1,600);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.minDistance=3;controls.maxDistance=260;
+scene.add(new THREE.HemisphereLight(0xdfeaff,0x202838,1.5));
+const sun=new THREE.DirectionalLight(0xffffff,1.8);sun.position.set(4,8,6);scene.add(sun);
+const rim=new THREE.DirectionalLight(0x5aa8ff,1);rim.position.set(-6,2,-6);scene.add(rim);
+const flash=new THREE.PointLight(0xff7a18,0,5,1.5);scene.add(flash);
+const grid=new THREE.GridHelper(120,120,0x2a3d5e,0x172236);grid.position.y=-2.6;scene.add(grid);
+
+const gm=new THREE.DataTexture(new Uint8Array([70,130,195,255]),4,1,THREE.RedFormat);
+gm.minFilter=gm.magFilter=THREE.NearestFilter;gm.needsUpdate=true;
+
+const INK=new THREE.LineBasicMaterial({color:0x05070a});
+const GHOST=new THREE.LineBasicMaterial({color:0x8fb6e8,transparent:true,opacity:.28,depthWrite:false});
+let root,mats,shells,anim,pickables;
+
+function mat(part,color,shell){
+ const key=part+color+(shell?'s':'');
+ if(!mats.has(key)){const m=new THREE.MeshToonMaterial({color,gradientMap:gm,side:THREE.DoubleSide});m.userData.part=part;mats.set(key,m)}
+ return mats.get(key);
+}
+function mesh(geo,part,color,parent,shell,edge=28){
+ const m=new THREE.Mesh(geo,mat(part,color,shell));
+ m.userData={part,shell:!!shell};
+ if(edge){const l=new THREE.LineSegments(new THREE.EdgesGeometry(geo,edge),INK);l.raycast=()=>{};m.add(l);m.userData.line=l}
+ parent.add(m);pickables.push(m);if(shell)shells.push(m);
+ return m;
+}
+const put=(m,x=0,y=0,z=0)=>(m.position.set(x,y,z),m);
+const group=(p,x=0,y=0,z=0)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
+const cylY=(r,h,s=24,open=false)=>new THREE.CylinderGeometry(r,r,h,s,1,open);
+const cylX=(r,h,s=24,open=false)=>cylY(r,h,s,open).rotateZ(Math.PI/2);
+const box=(x,y,z)=>new THREE.BoxGeometry(x,y,z);
+const tube=(pts,r,s=40)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),s,r,12);
+// X ekseni boyunca uzatılmış (z,y) kesit profili
+function prism(points,len){
+ const s=new THREE.Shape();points.forEach(([z,y],i)=>i?s.lineTo(z,y):s.moveTo(z,y));s.closePath();
+ const g=new THREE.ExtrudeGeometry(s,{depth:len,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:1});
+ g.translate(0,0,-len/2);g.rotateY(-Math.PI/2);g.scale(1,1,1);return g;
+}
+function gearGeo(r,w,hole=.14){
+ const n=Math.max(10,Math.round(r*34)),s=new THREE.Shape(),a=r+.045,b=r-.045;
+ for(let i=0;i<n;i++){[[0,b],[.22,a],[.5,a],[.72,b]].forEach(([f,rr],j)=>{const t=(i+f)/n*Math.PI*2,x=Math.cos(t)*rr,y=Math.sin(t)*rr;(i||j)?s.lineTo(x,y):s.moveTo(x,y)})}
+ const h=new THREE.Path();h.absarc(0,0,hole,0,Math.PI*2,true);s.holes.push(h);
+ if(r>.38)for(let i=0;i<5;i++){const t=i/5*Math.PI*2,c=new THREE.Path();c.absarc(Math.cos(t)*r*.55,Math.sin(t)*r*.55,r*.17,0,Math.PI*2,true);s.holes.push(c)}
+ return new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:false,curveSegments:8}).translate(0,0,-w/2).rotateY(Math.PI/2);
+}
+// Salyangoz (turbo gövdesi): giderek incelen spiral boru, X ekseni etrafında
+function volute(R,r0){
+ const N=60,M=16,pos=[],idx=[];
+ for(let i=0;i<=N;i++){const u=i/N,t=u*Math.PI*1.9,r=r0*(1-.65*u),c=R+r*.6;
+  for(let j=0;j<=M;j++){const p=j/M*Math.PI*2,rr=c+Math.cos(p)*r;pos.push(Math.sin(p)*r,Math.cos(t)*rr,Math.sin(t)*rr)}}
+ for(let i=0;i<N;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;idx.push(a,b,a+1,b,b+1,a+1)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+// (y,z) düzleminde kasnakları saran kayış/zincir yolu (dışbükey zarf)
+function wrapPath(circles){
+ const pts=[];circles.forEach(([y,z,r])=>{for(let i=0;i<36;i++){const t=i/36*Math.PI*2;pts.push([z+Math.cos(t)*r,y+Math.sin(t)*r])}});
+ pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const half=l=>{const h=[];for(const p of l){while(h.length>1&&cr(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h};
+ return half(pts).concat(half([...pts].reverse()));
+}
+
+let R,LR,HD,CW; // krank yarıçapı, biyel boyu, kapak tabanı, silindir aralığı (1 birim = 100 mm)
+const SILVER=0xd7dee8,DARK=0x2a313c,STEEL=0x8a96a8,GOLD=0xe3ad2b,BLOCK=0x46536a,BLUE=0x1f86ff,EXH=0xa5623f,INT=0x6e8fb8;
+
+const BANNER={tr:'Eğitim şeması — parçaların yeri araca göre değişir',en:'Training diagram — part positions vary by car',de:'Lehrschema – die Lage der Teile ist je nach Auto verschieden',ru:'Учебная схема — расположение деталей зависит от автомобиля',az:'Tədris sxemi — hissələrin yeri avtomobilə görə dəyişir',cs:'Výukové schéma — umístění dílů se u vozů liší',ja:'学習用の図 — 部品の位置は車種で異なります',uk:'Навчальна схема — розташування деталей залежить від авто',fr:'Schéma pédagogique — l’emplacement varie selon la voiture',it:'Schema didattico — la posizione varia da auto a auto',es:'Esquema didáctico: la posición varía según el coche','es-mx':'Esquema didáctico: la posición varía según el auto',hu:'Oktatási ábra — az alkatrészek helye autónként eltér',ar:'مخطط تعليمي — تختلف مواقع الأجزاء حسب السيارة',kk:'Оқу сызбасы — бөлшектердің орны көлікке байланысты',uz:'Oʻquv chizmasi — qismlar joylashuvi mashinaga qarab farq qiladi'};
+function build(){
+ if(root){scene.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.isSprite)o.material.dispose()});mats.forEach(m=>m.dispose())}
+ root=new THREE.Group();scene.add(root);mats=new Map();shells=[];pickables=[];
+ WB=eng.dim[3]/200;HW=eng.dim[1]/200;
+ anim={labels:[],seams:[],cyl:[],crank:null,cams:[],spin:[],belt:[],gears:[],smoke:[],wheels:[],halves:[],propJ:[],road:[],angle:0,wheel:0};
+ grid.position.y=carView?AXY-WR:-2.6;flash.intensity=0;
+ if(hood){buildBay();finish();return}
+ if(isEV()){buildEV();finish();return}
+ selected=hovered=null;
+ const lay=eng.lay,isV=lay==='V6',n=+lay.slice(1),diesel=eng.fuel==='diesel';
+ R=eng.stroke/200;LR=eng.stroke*.016;HD=R+LR+.36;CW=eng.bore/100+.12;
+ const rad=eng.bore/200,bk=rad/.405,sohc=eng.vpc===2;
+ const perBank=isV?3:n, len=perBank*CW+(isV?.45:.1), x0=-(perBank-1)*CW/2-(isV?.17:0);
+ const cyls=FIRE[lay].map((f,i)=>{
+  const bank=isV?(i<3?0:1):0, beta=isV?(bank?45:-45):0;
+  return {f,beta:THREE.MathUtils.degToRad(beta),phi:THREE.MathUtils.degToRad(beta-f),x:x0+(i%perBank)*CW+(bank?.34:0),bank}
+ });
+ const front=-len/2-.3, rear=len/2+.2, tX=eng.rearDrive?rear-.08:front-.12;
+
+ /* Krank mili */
+ const crank=group(root);anim.crank=crank;
+ mesh(cylX(.13,len+.9),'crank',STEEL,crank).position.x=-.1;
+ cyls.forEach(c=>{
+  const g=group(crank,c.x);g.rotation.x=c.phi;
+  mesh(cylX(.15,isV?.24:.4),'crank',SILVER,g).position.y=R;
+  for(const s of [-1,1]){
+   const dx=s*(isV?.16:.27*CW);
+   put(mesh(box(.1,R+.2,.3),'crank',STEEL,g),dx,R/2,0);
+   const sh=new THREE.Shape();sh.absarc(0,0,.58,Math.PI*1.17,Math.PI*1.83,false);sh.lineTo(0,.05);sh.closePath();
+   put(mesh(new THREE.ExtrudeGeometry(sh,{depth:.11,bevelEnabled:false}).translate(0,0,-.055).rotateY(Math.PI/2),'crank',GOLD,g),dx,0,0);
+  }
+ });
+
+ /* Silindirler: piston, biyel, supaplar, gaz */
+ const banks=isV?[0,1]:[0];
+ cyls.forEach((c,i)=>{
+  const o={...c,i};
+  const tilt=group(root);tilt.rotation.x=c.beta;
+  put(mesh(cylY(rad+.008,HD-(LR-R-.2),28,true),'liner',0x7d8ca6,tilt,true),c.x,(HD+LR-R-.2)/2,0);
+  const p=group(tilt,c.x);o.piston=p;p.scale.set(bk,1,bk);
+  mesh(new THREE.LatheGeometry([[0,.2],[.3,.2],[.385,.17],[.385,-.22],[.33,-.22],[.33,.08],[0,.08]].map(v=>new THREE.Vector2(...v)),28),'piston',SILVER,p);
+  [.12,.05,-.03].forEach(y=>{const t=mesh(new THREE.TorusGeometry(.39,.018,8,36),'rings',0x171b22,p,false,0);t.rotation.x=Math.PI/2;t.position.y=y});
+  mesh(cylX(.085,.68),'pin',DARK,p);
+  const rod=group(root);o.rod=rod;
+  put(mesh(box(.11,LR-.3,.14),'rod',SILVER,rod),0,LR/2,0);
+  for(const [rr,y] of [[.21,0],[.13,LR]]){const t=mesh(new THREE.TorusGeometry(rr,.065,8,28),'rod',SILVER,rod);t.rotation.y=Math.PI/2;t.position.y=y}
+  // supaplar: emme dış tarafta, egzoz diğer tarafta (V motorda egzoz içte)
+  const exSide=isV?(c.bank?-1:1):1;
+  o.exSide=exSide;
+  const vr=sohc?.15:.125, spots=sohc?[['valveIn',-.17,0],['valveEx',.17,0]]:
+   [['valveIn',-.16,-exSide*.19],['valveIn',.16,-exSide*.19],['valveEx',-.16,exSide*.19],['valveEx',.16,exSide*.19]];
+  o.valves=spots.map(([key,dx,z])=>{
+   const v=group(tilt,c.x+dx,HD,z);
+   put(mesh(new THREE.CylinderGeometry(.04,vr,.07,20),key,key==='valveIn'?INT:EXH,v),0,.035,0);
+   put(mesh(cylY(.03,.55,10),key,SILVER,v),0,.33,0);
+   const spring=[];for(let k=0;k<=60;k++){const a=k/60*Math.PI*10;spring.push([Math.cos(a)*.075,.3+k/60*.27,Math.sin(a)*.075])}
+   mesh(tube(spring,.013,90),key,STEEL,v,false,0);
+   return {v,key};
+  });
+  const gas=new THREE.Mesh(cylY(.37,1,24),new THREE.MeshBasicMaterial({color:0x2f9bff,transparent:true,opacity:.3,depthWrite:false}));
+  gas.raycast=()=>{};tilt.add(gas);gas.position.x=c.x;gas.scale.set(bk,1,bk);o.gas=gas;
+  const inS0=-exSide;
+  if(diesel){
+   put(mesh(cylY(.05,.75,12),'injector',0x39c6a0,tilt),c.x,HD+.43,0);
+   const gp=mesh(cylY(.028,.55,10),'glow',0xff5a4a,tilt);put(gp,c.x,HD+.3,inS0*.42);gp.rotation.x=inS0*.45;
+  }else{
+   put(mesh(cylY(.05,.45,12),'spark',0xf4f4f0,tilt),c.x,HD+.4,0);
+   put(mesh(cylY(.075,.16,6),'spark',STEEL,tilt),c.x,HD+.16,0);
+   const direct=eng.inj==='direct';
+   const inj=mesh(cylY(.045,.42,10),'injector',0x39c6a0,tilt);put(inj,c.x,HD+(direct?.24:.52),inS0*(direct?.46:.8));inj.rotation.x=inS0*(direct?.8:.35);
+  }
+  anim.cyl.push(o);
+ });
+
+ /* Kapaklar, kam milleri, emme */
+ const outlets=[];
+ banks.forEach(b=>{
+  const beta=isV?(b?45:-45)*Math.PI/180:0, list=anim.cyl.filter(c=>c.bank===b), exSide=list[0].exSide;
+  const tilt=group(root);tilt.rotation.x=beta;
+  const bx=isV?(b?.17:-.17):0, bl=perBank*CW+.08;
+  put(mesh(prism([[-.56,.62],[.56,.62],[.62,HD-.02],[-.62,HD-.02]],bl),'block',BLOCK,tilt,true),bx,0,0);
+  put(mesh(prism([[-.66,HD],[.66,HD],[.66,HD+.55],[.56,HD+.68],[-.56,HD+.68],[-.66,HD+.55]],bl),'head',0x5b6980,tilt,true),bx,0,0);
+  put(mesh(prism([[-.54,HD+.73],[.54,HD+.73],[.54,HD+.95],[.3,HD+1.14],[-.3,HD+1.14],[-.54,HD+.95]],bl-.08),'cover',0x394357,tilt,true),bx,0,0);
+  const camDefs=sohc?[[0,[['valveIn',-.17],['valveEx',.17]]]]:
+   [[-exSide*.2,[['valveIn',-.16],['valveIn',.16]]],[exSide*.2,[['valveEx',-.16],['valveEx',.16]]]];
+  for(const [z,lobes] of camDefs){
+   const cam=group(tilt,0,HD+.82,z);
+   mesh(cylX(.065,bl+.45),'cam',SILVER,cam).position.x=bx+(eng.rearDrive?.03:-.15);
+   list.forEach(c=>lobes.forEach(([key,dx])=>{
+    const sh=new THREE.Shape();sh.absarc(0,0,.12,-Math.PI*.28+Math.PI/2,Math.PI*1.28+Math.PI/2+.001,false);sh.lineTo(-.04,-.24);sh.lineTo(.04,-.24);sh.closePath();
+    // kam burnu yerel -Y yönünde
+    const lobe=mesh(new THREE.ExtrudeGeometry(sh,{depth:.11,bevelEnabled:false}).translate(0,0,-.055).rotateY(Math.PI/2),'cam',STEEL,cam);
+    lobe.position.x=c.x+dx;
+    lobe.rotation.x=-THREE.MathUtils.degToRad(c.f+(key==='valveIn'?-270:270))/2;
+   }));
+   anim.cams.push(cam);
+  }
+  const inS=-exSide;
+  list.forEach(c=>mesh(tube([[c.x,HD+.3,inS*.5],[c.x,HD+.5,inS*.95],[c.x,HD+.15,inS*1.2]],.14),'intake',INT,tilt,true));
+  put(mesh(cylX(.22,bl),'intake',INT,tilt,true),bx,HD+.12,inS*1.25);
+  put(mesh(cylX(.06,bl-.2,12),'rail',0xd34b4b,tilt),bx,HD+.72,inS*.78);
+  list.forEach(c=>mesh(tube([[c.x,HD+.72,inS*.78],[c.x,HD+.85,inS*(diesel?.45:eng.inj==='direct'?.75:.82)],[c.x,HD+(diesel?.8:eng.inj==='direct'?.42:.72),inS*(diesel?0:eng.inj==='direct'?.58:.87)]],.022,20),'rail',0xd34b4b,tilt,false,0));
+  if(eng.fuel==='lpg'){
+   put(mesh(box(bl*.8,.14,.14),'lpg',0x35d06a,tilt),bx,HD+.55,inS*1.42);
+   list.forEach(c=>mesh(tube([[c.x,HD+.55,inS*1.42],[c.x,HD+.62,inS*1.15],[c.x,HD+.46,inS*.95]],.03,20),'lpg',0x35d06a,tilt));
+  }
+  // egzoz çıkışları (dünya koordinatı)
+  const w=(x,y,z)=>new THREE.Vector3(x,y,z).applyAxisAngle(new THREE.Vector3(1,0,0),beta).toArray();
+  list.forEach(c=>outlets.push({x:c.x,bank:b,a:w(c.x,HD+.25,exSide*.55),m:w(c.x,HD+.15,exSide*(isV?.9:1.05))}));
+ });
+
+ /* Egzoz + turbo */
+ const tx=isV?0:.1, ty=isV?HD+.55:1.55, tz=isV?0:1.55;
+ outlets.forEach(o=>mesh(tube([o.a,o.m,[(o.x+tx)/2,(o.m[1]+ty)/2+.1,(o.m[2]+tz)/2+(isV?0:.1)],[tx+.38,ty+(eng.turbo?.32:0),tz]],.105),'exhaust',EXH,root,!eng.turbo?false:false));
+ let pipeStart;
+ if(eng.turbo){
+  const tu=group(root,tx,ty,tz);
+  put(mesh(volute(.3,.2),'turbo',0x8c5a44,tu,true,50),.38,0,0);
+  put(mesh(volute(.32,.21),'turbo',SILVER,tu,true,50),-.38,0,0);
+  put(mesh(cylX(.17,.42),'turbo',STEEL,tu,true),0,0,0);
+  const rotor=group(tu);anim.spin.push({o:rotor,k:6});
+  mesh(cylX(.05,.95,10),'turbo',SILVER,rotor);
+  for(const s of [-1,1])for(let i=0;i<9;i++){const g=group(rotor,s*.38);g.rotation.x=i/9*Math.PI*2;const bl=mesh(box(.2,.22,.025),'turbo',s<0?SILVER:GOLD,g);bl.position.y=.15;bl.rotation.y=s*.5}
+  mesh(tube([[tx-.55,ty,tz],[tx-1,ty+.15,tz],[tx-1.1,HD+1.45,isV?0:.7],[tx-.8,HD+1.55,isV?-.8:-.8],[x0,HD+(isV?.8:.5),isV?-1.6:-1.3]],.12),'intake',INT,root,true);
+  pipeStart=[tx+.55,ty,tz];
+ }else pipeStart=[tx+.38,ty,tz];
+ const end=[rear+.8,isV?2.6:-.2,isV?.2:1.9];
+ mesh(tube([pipeStart,[rear,ty-(isV?0:.3),tz+(isV?0:.2)],end],.17),'exhaust',EXH,root);
+
+ /* Karter, blok alt kısmı, yağ pompası */
+ put(mesh(prism([[-.8,.62],[-.82,-.35],[.82,-.35],[.8,.62]],len),'block',BLOCK,root,true),0,0,0);
+ put(mesh(prism([[-.8,-.4],[.8,-.4],[.7,-.95],[.45,-1.15],[-.45,-1.15],[-.7,-.95]],len),'pan',0x303a4c,root,true),0,0,0);
+ const op=group(root,front+.75,-.82,.05);
+ mesh(gearGeo(.16,.18,.04),'oilpump',GOLD,op);anim.spin.push({o:op,k:1});
+ const op2=group(root,front+.75,-.82,.38);mesh(gearGeo(.16,.18,.04),'oilpump',STEEL,op2);anim.spin.push({o:op2,k:-1});
+
+ /* Triger ve kasnaklar */
+ const camPos=[];
+ banks.forEach(b=>{const beta=isV?(b?45:-45)*Math.PI/180:0;for(const s of sohc?[0]:[-1,1]){const y=HD+.82,z=s*.2;camPos.push([y*Math.cos(beta)-z*Math.sin(beta),y*Math.sin(beta)+z*Math.cos(beta)])}});
+ const sprocket=(y,z,r,k,part,col)=>{const g=group(root,tX,y,z);mesh(gearGeo(r,.13,.07),part,col,g);anim.spin.push({o:g,k})};
+ sprocket(0,0,.2,1,'timing',GOLD);
+ camPos.forEach(([y,z])=>sprocket(y,z,.19,.5,'cam',GOLD));
+ const path=wrapPath([[0,0,.25],...camPos.map(([y,z])=>[y,z,.24])]).map(([z,y])=>new THREE.Vector3(tX,y,z));
+ const curve=new THREE.CatmullRomCurve3(path,true,'catmullrom',.1);
+ const links=Math.round(curve.getLength()/.13);
+ const lg=eng.drive==='belt'?box(.16,.05,.11):box(.08,.055,.09);
+ for(let i=0;i<links;i++){const m=mesh(lg,'timing',eng.drive==='belt'?0x56617a:(i%2?SILVER:STEEL),root,false,eng.drive==='belt'?0:28);anim.belt.push({m,u:i/links,curve})}
+ // yardımcı kayış
+ const acc=(y,z,r,k,part,col)=>{const g=group(root,front-.45,y,z);mesh(cylX(r,.14,28),part,col,g);mesh(box(.16,r*1.6,.06),part,STEEL,g);anim.spin.push({o:g,k})};
+ acc(0,0,.34,1,'crank',DARK);acc(.55,-1.15,.2,1.7,'alternator',STEEL);acc(1.3,.55,.22,1.5,'waterpump',BLUE);
+ put(mesh(cylX(.36,.6,28),'alternator',0x9aa3b2,root,false),front,.55,-1.15);
+ put(mesh(cylX(.2,.3,20),'waterpump',BLUE,root),front+.1,1.3,.55);
+ const ab=wrapPath([[0,0,.36],[.55,-1.15,.22],[1.3,.55,.24]]).map(([z,y])=>[front-.45,y,z]);
+ mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(ab.map(p=>new THREE.Vector3(...p)),true),160,.035,6,true),'alternator',0x171a20,root,false,0);
+
+ /* Volan, debriyaj, şanzıman, şaft */
+ const fw=group(root,rear+.15);anim.spin.push({o:fw,k:1});
+ mesh(gearGeo(.85,.16,.1),'flywheel',0x6d7787,fw);
+ const cl=group(root,rear+.36);anim.spin.push({o:cl,k:1});
+ mesh(cylX(.55,.14,32),'clutch',EXH,cl);mesh(cylX(.3,.24),'clutch',DARK,cl);
+ const gx=rear+.85, D=.95, ly=-D;
+ const gearAt=(x,y,r,w,part,col)=>{const g=group(root,x,y);mesh(gearGeo(r,w),part,col,g);return g};
+ const shaft=(x,len,y,r,part,col,k)=>{const g=group(root,x,y);mesh(cylX(r,len),part,col,g);mesh(box(len*.96,.045,.045),part,DARK,g).position.y=r;return g};
+ const ri=.36, rl=D-ri, pairs=[[.67,gx+.6],[.54,gx+1.2],[.43,gx+1.8]];
+ anim.gears.push({o:shaft(gx-.25,.7,0,.11,'gearIn',SILVER),ratio:()=>1});
+ anim.gears.push({o:gearAt(gx,0,ri,.2,'gearIn',GOLD),ratio:()=>1});
+ const lr=-ri/rl;
+ anim.gears.push({o:shaft(gx+.95,2.25,ly,.1,'lay',STEEL),ratio:()=>lr});
+ anim.gears.push({o:gearAt(gx,ly,rl,.2,'lay',GOLD),ratio:()=>lr});
+ const outR=pairs.map(([r])=>-lr*(D-r)/r);
+ pairs.forEach(([r,x],i)=>{
+  anim.gears.push({o:gearAt(x,ly,D-r,.2,'lay',GOLD),ratio:()=>lr});
+  anim.gears.push({o:gearAt(x,0,r,.2,'gearOut',i%2?0xf2c94c:GOLD),ratio:()=>outR[i]});
+ });
+ const out=()=>gear?outR[gear-1]:0;
+ anim.gears.push({o:shaft(gx+1.55,2.3,0,.1,'shaft',BLUE),ratio:out});
+ const syn=group(root,gx+.9);mesh(cylX(.24,.16,24),'synchro',0xff8a1f,syn);mesh(gearGeo(.25,.07,.12),'synchro',SILVER,syn);
+ anim.gears.push({o:syn,ratio:out,syn:pairs.map(([,x],i)=>i===0?x+.2:x-.2)});
+ const dx=gx+2.7;
+ const joint=(x,y)=>{const g=group(root,x,y);mesh(new THREE.TorusGeometry(.17,.05,8,20).rotateY(Math.PI/2),'drive',SILVER,g);mesh(box(.09,.34,.09),'drive',BLUE,g);mesh(box(.09,.09,.34),'drive',BLUE,g);anim.gears.push({o:g,ratio:out})};
+ anim.ptRear=rear;anim.ptFront=front;anim.exEnd=end;anim.tail=end;
+ if(!carView){joint(dx,0);joint(dx+1.3,-.55);
+ mesh(tube([[dx,0,0],[dx+.65,-.275,0],[dx+1.3,-.55,0]],.11,4),'drive',BLUE,root)}
+ finish();
+}
+function finish(){
+ if(carView&&!hood){if(!isEV())mountInCar();else driveline(0);buildCar();road()}
+ buildExhaustFx();
+ root.updateMatrixWorld(true);
+ applyXray();
+ const b=new THREE.Box3();pickables.forEach(m=>b.expandByObject(m));
+ anim.box=b;frame();
+}
+
+/* ---------- Elektrikli güç aktarımı ---------- */
+const COPPER=0xd9822b,GREEN=0x35d06a;
+function motorUnit(parent,x,y,z){
+ const u=group(parent,x,y,z), a=group(u); a.rotation.y=Math.PI/2; // motor mili aracın enine
+ mesh(cylX(1.05,1.6,36,true),'emotor',0x6d7c96,a,true);
+ for(const s of [-1,1])mesh(new THREE.TorusGeometry(1.05,.07,8,36).rotateY(Math.PI/2),'emotor',0x9aa8bd,a).position.x=s*.8;
+ for(let i=0;i<18;i++){const g=group(a);g.rotation.x=i/18*Math.PI*2;put(mesh(box(1.2,.2,.14),'stator',STEEL,g),0,.86,0);
+  for(const s of [-1,1])put(mesh(new THREE.TorusGeometry(.11,.05,8,14),'stator',COPPER,g,false,0),s*.66,.86,0).rotation.y=Math.PI/2}
+ const r=group(a);anim.spin.push({o:r,k:1});
+ mesh(cylX(.52,1.2,32),'rotor',SILVER,r);mesh(cylX(.14,2.6,16),'rotor',STEEL,r);
+ for(let i=0;i<10;i++){const g=group(r);g.rotation.x=i/10*Math.PI*2;put(mesh(box(1.14,.1,.24),'rotor',i%2?0xe5484d:0x2f7df0,g),0,.55,0)}
+ const red=group(a,1.35);
+ const g1=group(red,0,0,0);mesh(gearGeo(.3,.2,.1),'reducer',GOLD,g1);anim.spin.push({o:g1,k:1});
+ const g2=group(red,0,-1.0,0);mesh(gearGeo(.7,.2,.12),'reducer',GOLD,g2);anim.spin.push({o:g2,k:-.43});
+ put(mesh(box(1.7,.55,1.5),'inverter',0x39465c,a),0,1.5,0);
+ for(let i=0;i<6;i++)put(mesh(box(.1,.14,1.3),'inverter',STEEL,a),-.6+i*.24,1.84,0);
+ [-.35,0,.35].forEach(d=>mesh(tube([[d,1.25,.45],[d,1.1,.95],[d,.7,.95]],.06,16),'inverter',0xff8a1f,a));
+ return u;
+}
+function batteryPack(parent,x,y,w,d){
+ const p=group(parent,x,y,0), nx=Math.max(4,Math.round(w/1.5)), nz=d>6?4:2;
+ put(mesh(box(w+.3,.7,d+.3),'battery',0x2c374b,p,true),0,0,0);
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const cx=-w/2+(i+.5)*w/nx, cz=-d/2+(j+.5)*d/nz;
+  put(mesh(box(w/nx*.86,.45,d/nz*.86),'battery',GREEN,p),cx,0,cz);put(mesh(box(w/nx*.5,.08,.12),'battery',SILVER,p),cx,.27,cz)}
+}
+function buildEV(){
+ if(carView){
+  const ax=[];if(eng.wd!=='F')ax.push(WB);if(eng.wd!=='R')ax.push(-WB);
+  ax.forEach(x=>motorUnit(root,x,1.0,0));
+  batteryPack(root,0,-.7,Math.min(eng.kwh>70?18:14,2*WB-9),HW*2-7);
+ }else{
+  if(eng.wd==='A'){motorUnit(root,-3,1.2,0);motorUnit(root,3,1.2,0)}else motorUnit(root,0,1.2,0);
+  batteryPack(root,0,-1.5,eng.kwh>70?9:7,4.5);
+ }
+}
+
+/* ---------- Gerçekçi araç: ölçülere göre gövde, iç mekân ve yürüyen aksam ---------- */
+let WB=13.5, HW=9;
+const WR=3.2, AXY=.6, GY=AXY-WR;
+const PAINTS=[0xc9ced6,0xf4f5f7,0x14161b,0x6b7280,0xb3121f,0x1b4f9c,0x0f8f9c,0xd8701a];
+let paintColor=PAINTS[0], env=null;
+function pbr(part,color,{metal=.1,rough=.55,shell=false,solid=1,ghost=.08,coat=0}={}){
+ const key='p'+part+color+shell+solid+metal;
+ if(!mats.has(key)){
+  if(!env){const g=new THREE.PMREMGenerator(renderer);env=g.fromScene(new RoomEnvironment(),.04).texture;g.dispose()}
+  const m=new THREE.MeshPhysicalMaterial({color,metalness:metal,roughness:rough,clearcoat:coat,clearcoatRoughness:.08,envMap:env,envMapIntensity:.55,side:THREE.DoubleSide,transparent:solid<1,opacity:solid});
+  m.userData={part,solid,ghost};mats.set(key,m);
+ }
+ return mats.get(key);
+}
+function solidMesh(geo,part,material,parent=root,shell=false){
+ const m=new THREE.Mesh(geo,material);m.userData={part,shell};parent.add(m);pickables.push(m);if(shell)shells.push(m);return m;
+}
+const rbox=(x,y,z,r=.25)=>new RoundedBoxGeometry(x,y,z,3,Math.min(r,x/2.1,y/2.1,z/2.1));
+// yan profiller: [boy oranı, yükseklik oranı]
+const PROF={
+ hatch:{low:[[0,.46],[.012,.54],[.04,.575],[.12,.60],[.29,.655],[.62,.66],[.95,.67],[.99,.63],[1,.50]],roof:[[.29,.655],[.43,.955],[.55,1],[.72,.985],[.87,.92],[.975,.665]],bp:.56,cp:.76},
+ sedan:{low:[[0,.46],[.012,.55],[.04,.585],[.12,.61],[.29,.655],[.60,.665],[.77,.70],[.975,.705],[1,.56]],roof:[[.29,.655],[.43,.955],[.54,1],[.64,.98],[.72,.90],[.80,.705]],bp:.54,cp:.69},
+ suv:{low:[[0,.47],[.012,.58],[.04,.625],[.12,.645],[.28,.675],[.62,.675],[.96,.68],[1,.54]],roof:[[.28,.675],[.39,.95],[.50,1],[.80,.985],[.90,.945],[.975,.68]],bp:.55,cp:.76},
+ van:{low:[[0,.37],[.015,.46],[.05,.505],[.12,.54],[.215,.585],[.6,.575],[.98,.575],[1,.45]],roof:[[.215,.585],[.35,.93],[.45,.995],[.65,1],[.955,.975],[.992,.575]],bp:.46,cp:.70},
+ pickup:{low:[[0,.47],[.012,.58],[.04,.62],[.12,.635],[.27,.66],[.63,.65],[.65,.645],[.995,.645],[1,.44]],roof:[[.27,.66],[.37,.955],[.46,1],[.60,.99],[.625,.95],[.645,.645]],bp:.47,cp:.625}
+};
+const at=(pts,u)=>{if(u<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++)if(u<=pts[i][0]){const [a,b]=pts[i-1],[c,d]=pts[i];return b+(d-b)*(u-a)/(c-a||1)}return pts[pts.length-1][1]};
+const soft=(pts,u)=>(at(pts,u-.018)+at(pts,u-.009)+at(pts,u)*2+at(pts,u+.009)+at(pts,u+.018))/6;
+function shapeOf(){
+ const [L,W,H,wb]=eng.dim.map(v=>v/100), pr=PROF[eng.body];
+ const fo=(L-wb)*(eng.wd==='R'||eng.wd==='L'&&eng.brand!=='Volkswagen'&&eng.brand!=='Audi'?.43:.53), x0=-wb/2-fo;
+ const X=u=>x0+u*L, U=x=>(x-x0)/L;
+ const w=u=>HW*(1-.23*Math.max(0,1-u/.13)**2-.15*Math.max(0,1-(1-u)/.11)**2);
+ const R=WR+.5, sill=GY+H*.15;
+ const yb=x=>{const u=U(x);let y=sill+H*.07*(Math.max(0,1-u/.06)+Math.max(0,1-(1-u)/.06));for(const c of [-WB,WB]){const d=Math.abs(x-c);if(d<R)y=Math.max(y,AXY+Math.sqrt(R*R-d*d))}return y};
+ const top=u=>Math.max(GY+soft(pr.low,u)*H,yb(X(u))+.55);
+ return {L,H,pr,X,U,w,yb,top,R,sill,roof:u=>GY+soft(pr.roof,u)*H,belt:u=>GY+at(pr.low,u)*H,x0,x1:x0+L};
+}
+function quadsToGeo(tris){
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tris.flat(2),3));
+ return toCreasedNormals(g,Math.PI/5);
+}
+// kesitleri boy boyunca birleştirir; pick(u,şerit) hangi malzeme grubuna gideceğini söyler
+function loft(us,X,section,pick,caps){
+ const out={},add=(k,t)=>(out[k]??=[]).push(t);
+ const rings=us.map(u=>{const h=section(u),x=X(u),b=z=>caps?1.3*(z/HW)**2*(Math.max(0,1-u/.09)-Math.max(0,1-(1-u)/.07)*.6):0;return [...h.map(([z,y])=>[x+b(z),y,z]),...h.slice(0,-1).reverse().map(([z,y])=>[x+b(z),y,-z])]});
+ const n=rings[0].length, half=(n-1)/2;
+ for(let i=0;i<us.length-1;i++)for(let j=0;j<n-1;j++){
+  const k=pick((us[i]+us[i+1])/2,j<half?j:n-2-j), a=rings[i][j],b=rings[i+1][j],c=rings[i+1][j+1],d=rings[i][j+1];
+  add(k,[a,b,c]);add(k,[a,c,d]);
+ }
+ if(caps)for(const i of [0,us.length-1]){const r=rings[i],c=[r[0][0],r.reduce((s,p)=>s+p[1],0)/n,0];for(let j=0;j<n-1;j++)add('paint',[c,r[j],r[j+1]])}
+ return out;
+}
+const range=(a,b,n)=>Array.from({length:n+1},(_,i)=>a+(b-a)*i/n);
+function line(pts,color=0x3b424e){
+ const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p))),new THREE.LineBasicMaterial({color,transparent:true,opacity:.7}));
+ l.userData.base=color;root.add(l);anim.seams.push(l);return l;
+}
+function buildShell(){
+ const s=shapeOf(), {pr,X,w,top,yb,sill}=s;
+ const paintM=pbr('body',paintColor,{metal:.45,rough:.42,coat:.55,shell:true,ghost:.1});
+ const glassM=pbr('body',0x1a2b3d,{metal:.2,rough:.04,shell:true,solid:.26,ghost:.06});glassM.envMapIntensity=.35;
+ const trimM=pbr('body',0x14171d,{rough:.7,shell:true,ghost:.08});
+ const M={paint:paintM,glass:glassM,trim:trimM};
+ const emit=(o)=>Object.entries(o).forEach(([k,t])=>k!=='skip'&&solidMesh(quadsToGeo(t),'body',M[k],root,true));
+ // alt gövde
+ const us=[...new Set([...range(0,.08,14),...range(.08,.92,150),...range(.92,1,14)])];
+ emit(loft(us,X,u=>{const b=yb(X(u)),t=top(u),z=w(u),sh=Math.max(t-.85,b+.3),iz=Math.min(z*.84,HW-2.7);
+  const bed=eng.body==='pickup'&&u>pr.cp+.02&&u<.975, f=bed?t-2.9:0;
+  return [[0,sill],[iz,sill],[iz,b],[z*.95,b],[z*.99,b+.45],[z,(b+sh)/2+.2],[z*.985,sh],[z*.945,t-.22],...(bed?[[z*.85,t],[z*.82,f],[0,f]]:[[z*.85,t],[z*.45,t+.14],[0,t+.2]])]},
+  (u,j)=>j>=8&&(u>pr.roof[0][0]+.004&&u<(eng.body==='pickup'?pr.cp:pr.roof[pr.roof.length-1][0]-.004)||hood&&u>.045&&u<=pr.roof[0][0]+.004)?'skip':j<=2||eng.body==='pickup'&&u>pr.cp+.02&&u<.975&&j>=8?'trim':j===3&&(eng.body==='suv'||eng.body==='pickup')?'trim':'paint',true));
+ // tavan ve camlar
+ const a=pr.roof[0][0], d=pr.roof[pr.roof.length-1][0], b=pr.roof[1][0], c=pr.roof[pr.roof.length-2][0], Hroof=GY+s.H;
+ const gh=u=>{const base=top(u)-.05,t=Math.max(s.roof(u),base+.05),h=Math.min(1,(t-base)/(Hroof-s.belt(.5))),wb=w(u)*.93,wt=wb-(wb-w(u)*.74)*h;
+  return [[wb,base],[wb+(wt-wb)*.48,base+(t-base)*.5],[wt,t-.28*h],[wt*.9,t-.02],[wt*.55,t+.14*h],[0,t+.2*h]]};
+ emit(loft(range(a,d,130),X,gh,
+  (u,j)=>{const C=eng.body==='sedan'?.04:eng.body==='hatch'?.035:.02;if(j<=1)return u<a+.035||u>d-.035||Math.abs(u-pr.bp)<.013||(u>pr.cp-.012&&u<pr.cp+C)?(Math.abs(u-pr.bp)<.013?'trim':'paint'):'glass';
+   if(j===2)return 'paint';return u<b-.012||u>c+.012?'glass':'paint'},false));
+ const bar=(pts,r,m)=>solidMesh(tube(pts,r,Math.max(12,pts.length*3)),'body',m,root,true);
+ const P=(u,i,side,out=1.006)=>{const [z,y]=gh(u)[i];return [X(u),y+(i>2?.03:0),side*z*out]};
+ for(const k of [-1,1]){
+  bar(range(a,d,48).map(u=>P(u,2,k)),.2,paintM);
+  bar(range(a+.005,d-.005,48).map(u=>P(u,0,k,1.012)),.11,trimM);
+  bar(range(a+.02,d-.02,48).map(u=>P(u,2,k,1.004)).map(([x,y,z])=>[x,y-.22,z]),.07,trimM);
+  const posts=[[a+.028,.13,trimM],[pr.bp,.2,trimM],[pr.cp+.008,.24,paintM],[d-.028,.13,trimM]];
+  if(eng.body==='pickup')posts.splice(2,1);
+  for(const [u,r,m] of posts)bar([P(u,0,k,1.01),P(u,1,k,1.01),P(u,2,k,1.01)],r,m);
+ }
+ for(const [u,r] of [[a+.006,.16],[b-.012,.14],[c+.012,.14],[d-.006,.16]]){const h=gh(u);
+  bar([...[2,3,4,5].map(i=>P(u,i,-1)),...[4,3,2].map(i=>P(u,i,1))],r,trimM)}
+ // kapı kesimleri, kapı kolları, çamurluk kenarları
+ for(const side of [-1,1]){
+  const surf=(u,y)=>{const t=top(u),f=y>t-.85?.962:1.004;return [X(u),y,side*w(u)*f]};
+  const doors=eng.body==='pickup'?[a+.01,pr.bp,pr.cp-.015]:[a+.01,pr.bp,Math.min(pr.cp+.05,s.U(WB-s.R-.1))];
+  doors.forEach(u=>line([surf(u,top(u)-.1),surf(u,top(u)-.9),surf(u,(sill+top(u))/2),surf(u,Math.max(yb(X(u))+.15,sill+.6))]));
+  line(range(doors[0],doors[2],30).map(u=>surf(u,Math.max(yb(X(u)),sill)+.7)));
+  line(range(.04,.97,120).map(u=>surf(u,Math.max(top(u)-.9,yb(X(u))+.35))),0x3a414d);
+  for(const u of [pr.bp-.045,doors[2]-.045]){const p=surf(u,top(u)-1.15);put(solidMesh(rbox(1.3,.28,.22,.11),'body',pbr('body',0xb9c0cb,{metal:.9,rough:.25})),p[0],p[1],p[2])}
+  for(const cx of [-WB,WB]){const pts=range(.04,Math.PI-.04,28).map(t=>{const x=cx-Math.cos(t)*s.R;return [x,AXY+Math.sin(t)*s.R,side*w(s.U(x))*.975]});
+   if(eng.body==='suv'||eng.body==='pickup')solidMesh(tube(pts,.3,40),'body',trimM,root,true);else line(pts)}
+  // ayna
+  const mu=a+.035, mz=side*(w(mu)*.93+1), my=top(mu)+.55;
+  put(solidMesh(rbox(.9,1.05,1.7,.42),'body',paintM),X(mu),my,mz);
+  put(solidMesh(rbox(.12,.75,1.35,.06),'body',glassM),X(mu)+.48,my,mz);
+  solidMesh(tube([[X(mu)-.1,my-.4,mz-side*.6],[X(mu),top(mu)-.1,side*w(mu)*.9]],.17,4),'body',trimM);
+ }
+ // ön yüz: farlar, ızgara, tampon havalandırması, plaka
+ const lamp=(color,glow)=>{const m=pbr('body',color,{metal:.3,rough:.08,coat:1});m.emissive=new THREE.Color(glow);m.userData.glow=glow;return m};
+ const chrome=pbr('body',0xdfe4ec,{metal:1,rough:.18}), black=pbr('body',0x080a0e,{rough:.5,metal:.3});
+ const bow=z=>1.3*(z/HW)**2;
+ const faceY=yb(s.x0)+(top(0)-yb(s.x0))*.66, fw=w(0), rw=w(1), rearY=s.belt(.985)-1.0;
+ // yıl ve modele göre farklı (genel) far, ızgara ve stop tasarımı
+ let hsh=0;for(const ch of eng.brand+eng.model.split(' ')[0])hsh=(hsh*31+ch.charCodeAt(0))>>>0;
+ const era=eng.years[0]<2008?0:eng.years[0]<2017?1:2, head=lamp(0xeef6ff,0x8fa6c4), amber=lamp(0xff9d1a,0x2a1600), red=lamp(0xc20d18,0x4a0004);
+ const disc=(m,r,x,y,z)=>{x+=bow(z);put(solidMesh(cylX(r*1.18,.16,24),'body',black),x+.05,y,z);put(solidMesh(cylX(r,.24,24),'body',m),x-.04,y,z)};
+ const poly=(m,pts,x,z,k,d=.22)=>{const sh=new THREE.Shape();pts.forEach(([pz,py],i)=>i?sh.lineTo(-k*pz,py):sh.moveTo(-k*pz,py));const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:true,bevelSize:.07,bevelThickness:.07,bevelSegments:2});g.rotateY(Math.PI/2);const o=solidMesh(g,'body',m);o.position.set(x+bow(z),faceY,z);o.rotation.y=.17*k};
+ const hs=(hsh+era)%3;
+ for(const k of [-1,1]){
+  const z=k*fw*.66, x=s.x0-.06, fx=(dz)=>x+bow(dz);
+  if(era===0){
+   if(hs===0){disc(head,.52,x,faceY,k*fw*.74);disc(head,.38,x,faceY-.05,k*fw*.52)}
+   else if(hs===1)poly(head,[[-.95,-.42],[.95,-.42],[1.15,.1],[.7,.48],[-.75,.48],[-1.1,.05]],x,z,k);
+   else put(solidMesh(rbox(.3,.95,fw*.4,.12),'body',head),fx(z),faceY,z).rotation.y=.17*k;
+   put(solidMesh(rbox(.24,.5,.42,.1),'body',amber),fx(k*fw*.92),faceY,k*fw*.92);
+  }else if(era===1){
+   if(hs===0)poly(head,[[-1.1,-.3],[.7,-.45],[1.45,.55],[.4,.55],[-1.05,.15]],x,z,k);
+   else if(hs===1)poly(head,[[-1.2,-.1],[-.5,-.48],[1.25,-.15],[1.4,.45],[-1.05,.35]],x,z,k);
+   else{poly(head,[[-1.15,-.35],[1.2,-.35],[1.35,.4],[-.95,.4]],x,z,k);disc(chrome,.26,x-.22,faceY,z)}
+  }else{
+   const hh=hs===0?.3:hs===1?.44:.22;
+   poly(head,[[-1.25,-hh*.3],[1.2,-hh*.5],[1.55,hh],[-1.25,hh*.55]],x,z,k,.18);
+   if(hs===2)put(solidMesh(rbox(.3,.85,.7,.2),'body',head),fx(k*fw*.82),faceY-1.0,k*fw*.82);
+  }
+  // stoplar
+  const ry=rearY+.2, rx=s.x1-.12;
+  if(eng.body==='van'||eng.body==='suv'&&era===0)put(solidMesh(rbox(.6,2.9,.95,.3),'body',red),rx,ry-.3,k*rw*.86);
+  else if(era===0){put(solidMesh(rbox(.6,1.5,rw*.3,.35),'body',red),rx,ry-.1,k*rw*.72);put(solidMesh(rbox(.62,.3,rw*.26,.1),'body',head),rx+.04,ry-.45,k*rw*.72)}
+  else if(era===1){put(solidMesh(rbox(.6,.95,rw*.42,.3),'body',red),rx,ry,k*rw*.68).rotation.y=k*.16;put(solidMesh(rbox(.62,.22,rw*.3,.08),'body',amber),rx+.04,ry-.2,k*rw*.66)}
+  else put(solidMesh(rbox(.55,.5,rw*.55,.2),'body',red),rx,ry+.15,k*rw*.62).rotation.y=k*.2;
+  put(solidMesh(cylX(.34,.2,18),'body',lamp(0xfff2b0,0x3a3416)),s.x0-.12+bow(fw*.82),yb(s.x0)+.62,k*fw*.82);
+ }
+ if(era===2&&eng.body!=='van')put(solidMesh(rbox(.3,.14,rw*.85,.06),'body',red),s.x1+.02,rearY+.35,0);
+ const gs=eng.fuel==='ev'?3:(hsh>>3)%3, gw=fw*(era===0?.62:era===1?.74:.66);
+ if(gs===3)put(solidMesh(rbox(.3,.16,fw*.9,.07),'body',chrome),s.x0-.06,faceY+.1,0);
+ else if(gs===0){put(solidMesh(rbox(.3,.85,gw,.14),'body',black),s.x0-.02,faceY,0);for(const dy of [-.22,0,.22])put(solidMesh(box(.08,.05,gw*.94),'body',chrome),s.x0-.2,faceY+dy,0)}
+ else if(gs===1){for(const k of [-1,1])put(solidMesh(rbox(.3,.85,gw*.44,.3),'body',black),s.x0-.03,faceY,k*gw*.25);for(let i=-7;i<=7;i++)if(i)put(solidMesh(box(.08,.66,.07),'body',chrome),s.x0-.2,faceY,i*gw*.062)}
+ else{put(solidMesh(rbox(.3,1.15,gw*.8,.45),'body',chrome),s.x0,faceY-.1,0);put(solidMesh(rbox(.3,.9,gw*.73,.36),'body',black),s.x0-.1,faceY-.1,0);for(let i=-4;i<=4;i++)put(solidMesh(box(.08,.8,.05),'body',chrome),s.x0-.24,faceY-.1,i*gw*.08)}
+ put(solidMesh(rbox(.55,1.15,fw*(era===2?1.55:1.2),.4),'body',black),s.x0+.02,yb(s.x0)+.62,0);
+ const plate=pbr('body',0xf4f6fa,{rough:.4}), blue=pbr('body',0x1746a8,{rough:.4});
+ for(const [x,y,dx] of [[s.x0-.3,yb(s.x0)+.95,-.02],[s.x1+.08,rearY-.55,.02]]){
+  put(solidMesh(box(.08,1.1,5.2),'body',plate),x,y,0);put(solidMesh(box(.09,1.1,.55),'body',blue),x+dx,y,dx<0?-2.33:2.33)}
+ put(solidMesh(rbox(.6,1.1,rw*1.55,.35),'body',black),s.x1-.1,yb(s.x1)+.75,0);
+ if(eng.fuel!=='ev')for(const k of [-1,1])put(solidMesh(cylX(.42,.7,18),'exhaust',chrome),s.x1+.05,yb(s.x1)+.55,k*rw*.5);
+ if(eng.years[1]<=2007||eng.body==='van')for(const [x,yy,wd] of [[s.x0+.25,yb(s.x0)+.55,fw],[s.x1-.25,yb(s.x1)+.55,rw]])put(solidMesh(rbox(1,1.25,wd*1.96,.45),'body',trimM,root,true),x,yy,0);
+ // silecek ve anten
+ for(const z of [-3.6,.6])line([[X(a)+.25,top(a)+.22,z],[X(a+.05),s.roof(a+.05)+.3,z+2.8]]);
+ solidMesh(tube([[X(c)-.2,s.roof(c-.02)+.1,0],[X(c)+1.4,s.roof(c)+1.1,0]],.09,4),'body',trimM);
+ return s;
+}
+function wheel(x,side){
+ const w=group(root,x,AXY,side*(HW-1.15));anim.wheels.push(w);
+ const rubber=pbr('wheel',0x111317,{rough:.92,metal:0}), alloy=pbr('wheel',0xc9d0da,{metal:.95,rough:.28}), dark=pbr('wheel',0x20252e,{metal:.6,rough:.5});
+ const prof=[[2.15,-.9],[2.55,-1.02],[2.95,-.98],[3.16,-.75],[3.2,-.5],[3.2,.5],[3.16,.75],[2.95,.98],[2.55,1.02],[2.15,.9]].map(p=>new THREE.Vector2(...p));
+ solidMesh(new THREE.LatheGeometry(prof,56).rotateX(Math.PI/2),'wheel',rubber,w);
+ for(const z of [-.45,0,.45])solidMesh(new THREE.TorusGeometry(3.2,.045,6,56),'wheel',black0(),w).position.z=z;
+ solidMesh(new THREE.CylinderGeometry(2.18,2.18,1.7,48,1,true).rotateX(Math.PI/2),'wheel',dark,w);
+ solidMesh(new THREE.TorusGeometry(2.08,.16,10,56),'wheel',alloy,w).position.z=side*.86;
+ for(let i=0;i<5;i++)for(const d of [-.13,.13]){const g=group(w);g.rotation.z=i/5*Math.PI*2+d;put(solidMesh(rbox(.3,1.75,.24,.1),'wheel',alloy,g),0,1.22,side*.72).rotation.z=-d*.45}
+ solidMesh(new THREE.CylinderGeometry(.62,.72,.5,30).rotateX(Math.PI/2),'wheel',alloy,w).position.z=side*.75;
+ for(let i=0;i<5;i++){const t=i/5*Math.PI*2+.63;put(solidMesh(cylY(.09,.2,10).rotateX(Math.PI/2),'wheel',dark,w),Math.cos(t)*.45,Math.sin(t)*.45,side*1.03)}
+ // fren diski ve kaliper
+ const disc=group(root,x,AXY,side*(HW-2));anim.wheels.push(disc);
+ solidMesh(new THREE.CylinderGeometry(1.75,1.75,.22,44).rotateX(Math.PI/2),'brake',pbr('brake',0x9aa3b2,{metal:1,rough:.35}),disc);
+ solidMesh(new THREE.CylinderGeometry(.8,.8,.7,24).rotateX(Math.PI/2),'brake',pbr('brake',0x444b57,{metal:.7,rough:.5}),disc);
+ put(solidMesh(rbox(.8,1.5,.7,.3),'brake',pbr('brake',0xd61f26,{metal:.3,rough:.3,coat:1})),x+1.55,AXY+.55,side*(HW-2)).rotation.z=-.35;
+}
+const black0=()=>pbr('wheel',0x05060a,{rough:1,metal:0});
+function buildCar(){
+ const s=buildShell(), {pr,X}=s;
+ const steel=pbr('chassis',0x4b5566,{metal:.8,rough:.45}), floor=pbr('chassis',0x222833,{metal:.5,rough:.7,shell:true,ghost:.25});
+ // taban sacı, şasi kolları
+ const len=2*WB-2*s.R-.6;
+ put(solidMesh(rbox(len,.22,HW*1.7,.1),'chassis',floor,root,true),0,s.sill+.1,0);
+ put(solidMesh(rbox(len,.3,1.6,.12),'chassis',floor,root,true),0,s.sill+.35,0);
+ for(const z of [-1,1]){
+  const rz=z*(HW-3.4);
+  solidMesh(tube([[s.x0+1.2,AXY+1.3,rz],[-WB,AXY+1.5,rz],[-WB+s.R+.6,s.sill+.1,rz],[WB-s.R-.6,s.sill+.1,rz],[WB,AXY+1.9,rz],[s.x1-1.2,AXY+1.6,rz]],.3,80),'chassis',steel);
+  put(solidMesh(rbox(len+.4,.75,.5,.2),'chassis',steel),0,s.sill+.15,z*(HW-.75));
+ }
+ for(const x of [s.x0+1.2,-WB+s.R+.6,0,WB-s.R-.6,s.x1-1.2]){const end=Math.abs(x)>WB+1;put(solidMesh(rbox(.55,.45,(HW-3.4)*2,.18),'chassis',steel),x,end?AXY+1.4:s.sill+.1,0)}
+ // süspansiyon
+ const spring=pbr('susp',0x8c1d24,{metal:.6,rough:.35}), arm=pbr('susp',0x333a46,{metal:.8,rough:.4});
+ for(const x of [-WB,WB])for(const k of [-1,1]){
+  wheel(x,k);
+  const z=k*(HW-2.9), pts=range(0,1,90).map(t=>[x+Math.cos(t*Math.PI*12)*.42,AXY+.9+t*2.9,z+Math.sin(t*Math.PI*12)*.42]);
+  solidMesh(tube(pts,.09,150),'susp',spring);
+  solidMesh(tube([[x,AXY+.3,z],[x,AXY+4.3,z]],.17,4),'susp',pbr('susp',0xc9d0da,{metal:1,rough:.2}));
+  for(const dx of [-1.9,1.9])solidMesh(tube([[x,AXY-.55,k*(HW-2.2)],[x+dx,AXY-.45,k*(HW-4.1)]],.17,6),'susp',arm);
+ }
+ // iç mekân
+ const cloth=pbr('seat',0x2b2f38,{rough:.95,metal:0}), accent=pbr('seat',0x454c5a,{rough:.9,metal:0});
+ const a=pr.roof[0][0], fx=X(pr.bp)-1.2, rx=Math.min(fx+8.6,X(pr.cp)+1), sy=s.sill+1.4;
+ const seat=(x,z,width)=>{
+  put(solidMesh(rbox(4.2,1,width,.45),'seat',cloth),x-.6,sy,z);
+  const back=group(root,x+1.4,sy+.3,z);back.rotation.z=-.2;
+  put(solidMesh(rbox(.95,5.2,width*.92,.45),'seat',cloth,back),0,2.6,0);
+  put(solidMesh(rbox(.4,4,width*.5,.18),'seat',accent,back),-.45,2.5,0);
+  put(solidMesh(rbox(.8,1.3,width*.5,.35),'seat',cloth,back),.05,5.95,0);
+  for(const k of [-1,1]){put(solidMesh(rbox(1.1,3.8,.55,.25),'seat',accent,back),-.25,2.4,k*width*.43);put(solidMesh(rbox(3.8,.6,.6,.28),'seat',accent),x-.6,sy+.55,z+k*width*.45)}
+ };
+ const sz=HW*.42;
+ seat(fx,-sz,4.6);seat(fx,sz,4.6);
+ seat(Math.max(fx+5.4,eng.body==='pickup'?X(pr.cp)-2.6:rx),0,HW*1.45);
+ const dash=pbr('steering',0x1b1f27,{rough:.65,metal:.2,shell:true,ghost:.28}), dx=X(a)+1.3, dy=s.top(a)-.7;
+ put(solidMesh(rbox(1.9,1.05,HW*1.62,.45),'steering',dash,root,true),dx,dy,0);
+ put(solidMesh(rbox(.16,1.35,3.6,.08),'steering',pbr('steering',0x0b3a66,{rough:.1,metal:.3})),dx+1.25,dy+.25,0);
+ put(solidMesh(rbox(.6,.75,2.6,.25),'steering',dash),dx+1.1,dy+.9,sz);
+ put(solidMesh(rbox(7,1.3,1.8,.4),'steering',dash),fx-2,sy-.1,0);
+ const sw=group(root,dx+2.6,dy+.15,sz);sw.rotation.z=.35;
+ const rimM=pbr('steering',0x0e1015,{rough:.5,metal:.2});
+ solidMesh(new THREE.TorusGeometry(1.5,.2,12,44).rotateY(Math.PI/2),'steering',rimM,sw);
+ solidMesh(rbox(.35,.7,.95,.2),'steering',rimM,sw);
+ for(const [y,z,h,wd] of [[0,.9,.25,1.2],[0,-.9,.25,1.2],[-.85,0,1.2,.28]])put(solidMesh(rbox(.2,h,wd,.08),'steering',rimM,sw),0,y,z);
+ solidMesh(tube([[dx+2.6,dy+.15,sz],[dx,dy-.9,sz],[-WB,AXY+1.2,HW*.35]],.17,20),'steering',steel);
+ solidMesh(tube([[-WB,AXY+.9,-(HW-2.2)],[-WB,AXY+.9,HW-2.2]],.16,4),'steering',steel);
+ // radyatör
+ const rad=pbr('radiator',0x2a3140,{metal:.8,rough:.4,shell:true,ghost:.3});
+ put(solidMesh(rbox(.5,3.2,HW*.95,.15),'radiator',rad,root,true),s.x0+1.5,s.yb(s.x0+1.5)+1.9,0);
+ for(let i=-8;i<=8;i++)put(solidMesh(box(.56,2.9,.07),'radiator',pbr('radiator',0xaab4c4,{metal:1,rough:.35})),s.x0+1.5,s.yb(s.x0+1.5)+1.9,i*HW*.05);
+}
+function shadowPlane(){
+ const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,10,64,64,64);
+ r.addColorStop(0,'rgba(0,0,0,.75)');r.addColorStop(.65,'rgba(0,0,0,.45)');r.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
+ const s=shapeOf(), m=new THREE.Mesh(new THREE.PlaneGeometry(s.L*1.25,HW*3.1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));
+ root.add(m);m.position.set((s.x0+s.x1)/2,GY+.08,0);
+}
+
+// yarım akslar, diferansiyeller, şaft
+function driveline(zOut){
+ const axle=(x,dz)=>{
+  const d=group(root,x,AXY,dz);mesh(new THREE.SphereGeometry(1,18,12),'diff',0x8a96a8,d);
+  const r=group(d);anim.halves.push(r);mesh(gearGeo(.8,.3,.15).rotateY(Math.PI/2),'diff',GOLD,r);
+  for(const s of [-1,1]){const g=group(root,x,AXY,(dz+s*(HW-1.6))/2);mesh(cylY(.27,Math.abs(s*(HW-1.6)-dz),12).rotateX(Math.PI/2),'axle',BLUE,g);mesh(box(.12,.62,Math.abs(s*(HW-1.6)-dz)*.8),'axle',SILVER,g);anim.halves.push(g)}
+ };
+ if(eng.fuel==='ev'){if(eng.wd!=='F')axle(WB,0);if(eng.wd!=='R')axle(-WB,0);return}
+ if(eng.wd==='F'){axle(-WB,zOut);return}
+ const end=anim.ptEnd;
+ if(eng.wd!=='L'){axle(WB,0);
+  mesh(tube([[end,0,0],[(end+WB)/2,AXY,0],[WB,AXY,0]],.34,30),'drive',BLUE,root);
+  for(const x of [end,(end+WB)/2,WB-1.3]){const g=group(root,x,x===end?0:AXY,0);mesh(new THREE.TorusGeometry(.55,.14,8,20).rotateY(Math.PI/2),'drive',SILVER,g);mesh(box(.3,1.2,.3),'drive',SILVER,g);anim.propJ.push(g)}}
+ if(eng.wd!=='R')axle(-WB,2.6);
+}
+// motoru araca yerleştirir, egzozu arkaya uzatır
+function mountInCar(){
+ const trans=eng.wd==='F', pt=new THREE.Group();
+ [...root.children].forEach(c=>pt.add(c));root.add(pt);
+ const k=1.3, rearEnd=anim.ptRear, gxEnd=rearEnd+.85+2.7;
+ pt.scale.setScalar(k);
+ if(trans){pt.rotation.y=Math.PI/2;pt.position.set(-WB+.3,.4,(anim.ptFront+gxEnd)/2*k)}
+ else pt.position.set(-WB-.2-(anim.ptFront+rearEnd)/2*k+1,.4,0);
+ pt.updateMatrixWorld(true);
+ anim.ptEnd=pt.position.x+gxEnd*k;
+ const from=pt.localToWorld(new THREE.Vector3(...anim.exEnd));
+ const sh=shapeOf(), x1=sh.x1, tail=[x1+.3,sh.yb(x1)+.55,sh.w(1)*.5];
+ mesh(tube([from.toArray(),[from.x+2,-1.2,3],[0,-1.2,2.4],[WB-4,-.9,3.6],[x1-3,-.4,HW*.5],tail],.32,60),'exhaust',EXH,root);
+ put(mesh(cylX(1,4.5,24),'exhaust',0x8a96a8,root,true),x1-4,-.4,HW*.5);
+ anim.tail=tail;
+ put(mesh(box(5,1.6,7),'tank',0x3a4660,root,true),WB-4.2,.3,-1.5);
+ if(eng.fuel==='lpg'){put(mesh(new THREE.TorusGeometry(2.6,1.1,14,32).rotateX(Math.PI/2),'tank',0x35d06a,root,true),x1-4.5,1.8,-1);
+  mesh(tube([[x1-4.5,1.5,-3.4],[WB-6,-1.3,-4.6],[-8,-1.3,-4.6],[pt.position.x,4.6,-1]],.14,60),'lpg',0x35d06a,root)}
+ driveline(pt.position.z-gxEnd*k);
+}
+function road(){
+ shadowPlane();
+ for(let i=0;i<14;i++)for(const z of [-14,14]){const m=new THREE.Mesh(box(3.2,.06,.35),new THREE.MeshBasicMaterial({color:0x6f86ad}));root.add(m);m.position.set(-49+i*7,AXY-WR+.05,z);anim.road.push(m)}
+}
+
+function frame(){
+ if(hood){
+  const w=schema.cols*CELL, h=schema.rows*CELL*1.12, t=Math.tan(THREE.MathUtils.degToRad(camera.fov)/2);
+  const d=Math.max(h/2/t,w/2/(t*camera.aspect))*1.2;
+  controls.target.set(-.4,0,0);camera.position.copy(controls.target).add(new THREE.Vector3(-.32,.95,0).normalize().multiplyScalar(d));controls.update();return}
+ const c=anim.box.getCenter(new THREE.Vector3()),s=anim.box.getBoundingSphere(new THREE.Sphere()).radius;
+ const vf=THREE.MathUtils.degToRad(camera.fov)/2,hf=Math.atan(Math.tan(vf)*camera.aspect);
+ const d=s/Math.sin(Math.min(vf,hf))*(camera.aspect<1?.98:carView?.7:.78);
+ controls.target.copy(c);
+ camera.position.copy(c).add(new THREE.Vector3(...(carView?[-.72,.3,.62]:[.42,.24,-.87])).normalize().multiplyScalar(d));
+ controls.update();
+}
+
+const opacityOf=m=>{const u=m.material.userData;return xray?(u.part===selected?.45:u.ghost??(u.part==='body'?.06:.09)):(u.solid??1)};
+function applyXray(){
+ shells.forEach(m=>{
+  const mt=m.material;mt.opacity=opacityOf(m);mt.transparent=mt.opacity<1;mt.depthWrite=!xray&&mt.opacity>.9;mt.needsUpdate=true;
+  if(m.userData.line)m.userData.line.material=xray?GHOST:INK;
+  m.renderOrder=mt.transparent?2:0;
+ });
+ anim.seams.forEach(l=>{l.material.color.setHex(xray?0x8fb6e8:l.userData.base);l.material.opacity=xray?.55:.7});
+ paint();
+}
+function paint(){
+ mats.forEach(m=>{const p=m.userData.part;m.emissive.setHex(p===selected?0x9a4300:p===hovered?0x3a2200:(m.userData.glow??0))});
+}
+
+/* ---------- Animasyon ---------- */
+const D2R=Math.PI/180, mod=(a,n)=>((a%n)+n)%n;
+const COL=[0x2f9bff,0xffd23a,0xff5a14,0x8b93a3];
+let shown=-1;
+function update(dt){
+ const [mn,mx]=LIM();
+ load+=((running&&pedal?1:0)-load)*Math.min(1,dt*9);
+ const target=running?(pedal?mx:base):(isEV()?0:mn);
+ rpm+=(target-rpm)*Math.min(1,dt*(target>rpm?3:1.5));
+ $('rpmTx').textContent=(running?Math.round(rpm/10)*10:0)+' rpm';
+ $('tach').style.width=(running?rpm/mx*100:0)+'%';
+ // görsel hız (tur/sn): gerçek devir ekrana sığmadığı için oranlanır
+ const rev=!running?0:slow?rpm*.00025:isEV()?rpm/mx*9:1.6+(rpm-mn)/(mx-mn)*10.4;
+ const v=rev*360;
+ exhaustFx(dt);
+ if(anim.fan&&running)anim.fan.rotation.x+=dt*(8+load*14);
+ if(anim.engine){anim.engine.position.x+=0;anim.engine.rotation.x=running?Math.sin(theta*D2R*2)*(year<2010?.012:.004):0}
+ theta=mod(theta+v*dt,7200*7);
+ const th=theta*D2R;
+ const ratio=isEV()?gear*.45:[0,.14,.24,.36][gear]||0;
+ anim.wheel+=rev*Math.PI*2*ratio*dt;
+ anim.wheels.forEach(w=>w.rotation.z=anim.wheel);
+ anim.halves.forEach(w=>w.rotation.z=anim.wheel);
+ anim.propJ.forEach(j=>j.rotation.x+=rev*Math.PI*2*(gear?ratio*2.5:0)*dt);
+ anim.road.forEach(m=>{m.position.x+=rev*Math.PI*2*ratio*2.45*dt;if(m.position.x>49)m.position.x-=98});
+ anim.spin.forEach(s=>s.o.rotation.x=th*s.k);
+ if(isEV()||hood)return;
+ anim.crank.rotation.x=th;
+ let glow=0;
+ anim.cyl.forEach((c,i)=>{
+  const a=th+c.phi-c.beta, s=R*Math.cos(a)+Math.sqrt(LR*LR-R*R*Math.sin(a)**2);
+  c.piston.position.y=s;
+  const py=R*Math.cos(th+c.phi), pz=R*Math.sin(th+c.phi);
+  const wy=s*Math.cos(c.beta), wz=s*Math.sin(c.beta);
+  c.rod.position.set(c.x,py,pz);c.rod.rotation.x=Math.atan2(wz-pz,wy-py);
+  const al=mod(theta-c.f+360,720), ph=Math.floor(al/180);
+  const li=al<180?Math.sin(al*D2R)*.14:0, le=al>540?Math.sin((al-540)*D2R)*.14:0;
+  c.valves.forEach(x=>x.v.position.y=HD-(x.key==='valveIn'?li:le));
+  const top=s+.21,h=Math.max(.02,HD-top);
+  c.gas.scale.y=h;c.gas.position.y=top+h/2;c.gas.material.color.setHex(COL[ph]);
+  const burn=ph===2?Math.max(0,1-(al-360)/100):0;
+  c.gas.material.opacity=burn?.3+.65*burn:.26;
+  if(burn>glow){glow=burn;c.gas.getWorldPosition(flash.position)}
+ });
+ flash.intensity=glow*9;
+ anim.cams.forEach(c=>c.rotation.x=th/2);
+ anim.belt.forEach(b=>{
+  const u=mod(b.u+th*.22/b.curve.getLength(),1);
+  b.curve.getPointAt(u,b.m.position);
+  const t=b.curve.getTangentAt(u);b.m.rotation.x=Math.atan2(t.z,t.y)+Math.PI/2;
+ });
+ anim.gears.forEach(g=>{
+  g.angle=(g.angle??0)+v*dt*D2R*g.ratio();g.o.rotation.x=g.angle;
+  if(g.syn){const x=gear?g.syn[gear-1]:(g.syn[0]+g.syn[1])/2;g.o.position.x+=(x-g.o.position.x)*Math.min(1,dt*8)}
+ });
+ const ph=Math.floor(mod(theta-anim.cyl[0].f+360,720)/180);
+ if(ph!==shown){shown=ph;strokeUI()}
+}
+
+/* ---------- Ses: ateşleme darbeleri + egzoz uğultusu + patlatma ---------- */
+function makeSynth(sr){
+ const bp=(f,q)=>{let x1=0,x2=0,y1=0,y2=0,b0,a1,a2;const fn=x=>{const y=b0*(x-x2)-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;return y};
+  fn.set=f=>{const w=2*Math.PI*f/sr,al=Math.sin(w)/(2*q),a0=1+al;b0=al/a0;a1=-2*Math.cos(w)/a0;a2=(1-al)/a0};fn.set(f);return fn};
+ const pipe1=bp(85,3),pipe2=bp(170,4),pipe3=bp(390,3),knock1=bp(1500,4),knock2=bp(3100,3),intake=bp(620,.9),mech=bp(4200,1.2),road=bp(260,.6),bang=bp(420,.7);
+ const dec=t=>Math.exp(-1/(sr*t));
+ let fire=1,n=0,env=0,kEnv=0,thump=0,tPh=0,boost=0,turboPh=0,startT=0,was=false,gain=0,r=800,wPh=0,sPh=0,lp=0,out1=0,out2=0,pops=null,pEnv=0,pPh=0,cc=0,cyc=0;
+ const VAR=[1,.78,.93,.72,.97,.82];
+ return function(out,p){
+  if(p.running&&!was){startT=p.ev?0:.85;r=p.ev?p.rpm:220}was=p.running;
+  if(p.cc&&p.cc!==cc){cc=p.cc;const k=Math.pow(1600/cc,.45);pipe1.set(85*k);pipe2.set(170*k);pipe3.set(390*k)}
+  if(pops===null)pops=p.pops||0;
+  if((p.pops||0)!==pops){pops=p.pops;pEnv=1;pPh=0}
+  const rough=p.old?1:.12;
+  for(let i=0;i<out.length;i++){
+   gain+=((p.running&&p.sound?1:0)-gain)*.0009;
+   const cranking=startT>0;if(cranking)startT-=1/sr;
+   const target=cranking?230:p.rpm;r+=(target-r)*(cranking?.001:.00018);
+   const white=Math.random()*2-1;let s=0;
+   if(p.ev){
+    const f=25+r/60*4;wPh+=f/sr;
+    const a=wPh*2*Math.PI, load=.35+.65*p.load, sp=r/16000;
+    s=(Math.sin(a)*.16+Math.sin(a*3)*.07+Math.sin(a*6.02)*.04*load)*(.25+sp)*load+Math.sin(n*2*Math.PI*6900/sr)*.006*load+road(white)*sp*.9;n++;
+   }else{
+    const diesel=p.fuel==='diesel', fr=r/60*p.cyl/2;
+    fire+=fr/sr;cyc+=fr/p.cyl/sr;
+    if(fire>=1){fire-=1;fire+=(Math.random()-.5)*(.03*rough+.003);const v=(1-(1-VAR[n%p.cyl])*rough)*(1-.1*rough+Math.random()*.2*rough);n++;
+     env=v;kEnv=v*(diesel?1-.4*p.load:.2);thump=v;tPh=0}
+    env*=dec(diesel?.0065:.0048+.004*(1-r/7000));kEnv*=dec(diesel?.0017:.001);thump*=dec(.012);
+    tPh+=(diesel?52:68)/sr*(1+r/9000);
+    const ex=env*(white*(.25+.35*rough)+.45);
+    lp+=(ex-lp)*(.04+.14*p.load+r/90000);
+    const puls=pipe1(ex)*3.2+pipe2(ex)*2.1+pipe3(ex)*(.7+1.1*p.load)+lp*.55+Math.sin(tPh*2*Math.PI)*thump*.42;
+    // düzgün çalışan motorun tok egzoz uğultusu (ateşleme frekansı ve katları)
+    const w=fire*2*Math.PI, c=cyc*2*Math.PI;
+    const hum=Math.sin(w)*.5+Math.sin(2*w+.7)*(.14+.26*p.load)+Math.sin(3*w+1.9)*.14*p.load+Math.sin(c*(p.cyl===3?3:2)/2)*.05+Math.sin(c)*.09*rough;
+    s=puls*(.38+.62*rough)+hum*(1-.65*rough)*(.55+.45*p.load);
+    const kn=kEnv*white;s+=(knock1(kn)*(diesel?2.6:.4)+knock2(kn)*(diesel?1.9:.55))*(.35+.65*rough);
+    s+=intake(white)*(.05+.65*p.load)*(r/6000)+mech(white)*(.03+.1*r/6000)*(.3+.7*rough)*(.6+.4*env);
+    boost+=((p.turbo?p.load*Math.min(1,r/3000):0)-boost)*.00004;
+    turboPh+=(1800+boost*5200)/sr;s+=Math.sin(turboPh*2*Math.PI)*boost*boost*(.13-.08*rough);
+    if(cranking){sPh+=(640+90*Math.sin(n*1.9))/sr;s=s*.55+((sPh%1)-.5)*.16}
+    s*=.55+.3*p.load+r/22000;
+    // yeni araçlarda ses daha yalıtımlı
+    const a=p.old?.75:.16+.34*p.load+r/30000;
+    out1+=(s-out1)*a;out2+=(out1-out2)*Math.min(1,a*1.8);s=p.old?out1:out2*1.25;
+    if(pEnv>.001){pEnv*=dec(.028);pPh+=95/sr;s+=bang(white)*pEnv*6+white*pEnv*pEnv*.9+Math.sin(pPh*2*Math.PI)*pEnv*1.3}
+   }
+   out[i]=Math.tanh(s*1.25)*.5*gain;
+  }
+ };
+}
+let ac,node;
+function audioStart(){
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+ if(!ac){
+  ac=new Ctx();const synth=makeSynth(ac.sampleRate);
+  node=ac.createScriptProcessor(1024,0,1);
+  node.onaudioprocess=e=>synth(e.outputBuffer.getChannelData(0),{rpm,load,running,sound:soundOn&&!document.hidden,ev:isEV(),fuel:eng.fuel,turbo:eng.turbo,cc:eng.cc,old:year<2010,pops:popCount,cyl:isEV()?1:+eng.lay.slice(1)});
+  node.connect(ac.destination);
+ }
+ ac.resume();
+}
+
+/* ---------- Kaput altı: tipik yerleşim ---------- */
+/* ---------- Kaput içi eğitim şeması: parçalar ayrı ayrı, gerçek yerleşim iddiası yok ---------- */
+const CELL=5;
+let schema={cols:5,rows:3};
+function buildBay(){
+ const ev=isEV();
+ const black=p=>pbr(p,0x1c212b,{rough:.6,metal:.25}), alu=p=>pbr(p,0xaeb7c4,{metal:.9,rough:.42}),
+   col=(p,c,o={})=>pbr(p,c,{rough:.38,metal:.1,coat:.5,...o});
+ const add=(part,geo,m,x,y,z,parent)=>put(solidMesh(geo,part,m,parent),x,y,z);
+ const hose=(part,pts,r,color,parent)=>solidMesh(tube(pts,r,30),part,col(part,color,{rough:.7,coat:0}),parent);
+ const cap=(part,g,y,color,r=.5)=>add(part,new THREE.CylinderGeometry(r,r,.4,20),col(part,color),0,y,0,g);
+ const tank=(part,g,body,lid)=>{add(part,rbox(2.3,2,2.3,.6),col(part,body,{solid:.82}),0,1,0,g);cap(part,g,2.2,lid,.55)};
+ const make={
+  hengine:g=>{const e=group(g);anim.engine=e;add('hengine',rbox(2.4,1.8,3.4,.35),alu('hengine'),0,.9,0,e);add('hengine',rbox(2,.7,3.1,.3),black('hengine'),0,2.1,0,e);
+   const n=+eng.lay.slice(1);for(let i=0;i<n;i++)add('hengine',rbox(1.6,.2,.32,.08),alu('hengine'),0,2.52,((i+.5)/n-.5)*2.9,e)},
+  hbatt:g=>{add('hbatt',rbox(2,2,3,.2),col('hbatt',0x232c3a),0,1,0,g);for(const [k,c] of [[1,0xd61f26],[-1,0x3a414d]]){add('hbatt',rbox(.8,.5,.8,.15),col('hbatt',c),0,2.25,k*.9,g)}},
+  hfuse:g=>{add('hfuse',rbox(2.2,1,3,.25),black('hfuse'),0,.5,0,g);for(let i=0;i<4;i++)for(const x of [-.5,.5])add('hfuse',rbox(.55,.35,.4,.08),col('hfuse',[0xd61f26,0x2f7df0,0xf2c200,0x35a853][i]),x,1.15,(i-1.5)*.62,g)},
+  hbrake:g=>tank('hbrake',g,0xe9e3c8,0xf2c200),
+  hservo:g=>{add('hservo',cylY(1.5,1,36),black('hservo'),0,.7,0,g);add('hservo',cylY(.6,.7,20),alu('hservo'),0,1.5,0,g)},
+  hcool:g=>tank('hcool',g,0xf0d9e4,0x2f7df0),
+  hwash:g=>tank('hwash',g,0xdfe6ee,0x1f6fe0),
+  hoil:g=>{add('hoil',cylY(1,1,28),alu('hoil'),0,.5,0,g);cap('hoil',g,1.3,0xf2b200,.85);add('hoil',rbox(1.5,.3,.35,.1),col('hoil',0xf2b200),0,1.6,0,g)},
+  hdip:g=>{hose('hdip',[[-1.6,.3,0],[0,.5,0],[1,1,0]],.13,0x9aa3b2,g);const r=add('hdip',new THREE.TorusGeometry(.55,.2,10,24),col('hdip',0xffc400),1.4,1.25,0,g);r.rotation.x=Math.PI/2},
+  hpsf:g=>tank('hpsf',g,0xcfc6b0,0x22262e),
+  hair:g=>{add('hair',rbox(2.4,1.3,3.2,.35),black('hair'),0,.65,0,g);for(let i=-3;i<=3;i++)add('hair',box(1.8,.12,.18),col('hair',0x3a4353),0,1.36,i*.4,g)},
+  hfuelf:g=>{add('hfuelf',cylY(1,1.9,28),alu('hfuelf'),0,.95,0,g);add('hfuelf',cylY(1.08,.4,28),black('hfuelf'),0,2.05,0,g);for(const k of [-.45,.45])add('hfuelf',cylY(.18,.5,12),col('hfuelf',0x35a853),0,2.45,k,g)},
+  hcoil:g=>{add('hcoil',rbox(1,.8,3.4,.2),col('hcoil',0x8c1d24),0,.7,0,g);for(let i=0;i<4;i++)add('hcoil',cylY(.25,.7,12),black('hcoil'),0,1.4,(i-1.5)*.8,g)},
+  hlpg:g=>{add('hlpg',cylY(1.3,1.2,30),col('hlpg',0x35a853,{metal:.5}),0,.6,0,g);add('hlpg',new THREE.SphereGeometry(.6,18,12),alu('hlpg'),0,1.3,0,g);for(const k of [-1,1])hose('hlpg',[[0,.7,k*1.1],[0,.7,k*1.9]],.18,0x9aa3b2,g)},
+  radiator:g=>{add('radiator',rbox(.7,2,3.6,.2),black('radiator'),0,1,0,g);for(let i=-7;i<=7;i++)add('radiator',box(.8,1.7,.07),alu('radiator'),0,1,i*.22,g)},
+  hfan:g=>{add('hfan',new THREE.TorusGeometry(1.6,.18,10,40).rotateX(Math.PI/2),black('hfan'),0,.7,0,g);const f=group(g,0,.7,0),spin=group(f);f.rotation.z=Math.PI/2;anim.fan=spin;
+   for(let i=0;i<7;i++){const b=group(spin);b.rotation.x=i/7*Math.PI*2;add('hfan',box(.12,1.35,.6),alu('hfan'),0,.8,0,b).rotation.y=.5}add('hfan',cylX(.4,.45,20),black('hfan'),0,0,0,spin)},
+  alternator:g=>{add('alternator',cylX(1.2,1.6,28),alu('alternator'),0,1.2,0,g);add('alternator',cylX(.65,.45,20),black('alternator'),-1.05,1.2,0,g);for(let i=0;i<8;i++){const a=i/8*Math.PI*2;add('alternator',box(1.4,.16,.3),black('alternator'),0,1.2+Math.cos(a)*1.2,Math.sin(a)*1.2,g).rotation.x=a}},
+  turbo:g=>{add('turbo',new THREE.TorusGeometry(.95,.55,14,30).rotateX(Math.PI/2),alu('turbo'),0,.65,0,g);add('turbo',cylY(.45,.9,18),black('turbo'),0,1.1,0,g);add('turbo',cylX(.45,1.4,18),alu('turbo'),.7,.65,1,g)},
+  inverter:g=>{add('inverter',rbox(2.6,1.2,3.4,.3),alu('inverter'),0,.6,0,g);for(let i=-3;i<=3;i++)add('inverter',box(2.2,.16,.2),alu('inverter'),0,1.28,i*.42,g);for(const k of [-.7,0,.7])hose('inverter',[[-1.3,.6,k],[-1.9,.8,k*1.5]],.2,0xff8a1f,g)}
+ };
+ // yalnızca bu yakıt tipinde bulunan parçalar
+ let keys;
+ if(ev){keys=['hbatt','hfuse','hbrake','hservo','hcool','hwash','radiator','hfan'];if(eng.wd!=='R')keys.unshift('inverter')}
+ else{keys=['hengine','hbatt','hfuse','hoil','hdip','hcool','radiator','hfan','hbrake','hservo','hwash','hair','alternator'];
+  if(year<2012)keys.push('hpsf');if(eng.turbo)keys.push('turbo');
+  if(eng.fuel==='diesel')keys.push('hfuelf');else keys.push('hcoil');if(eng.fuel==='lpg')keys.push('hlpg')}
+ const cols=camera.aspect<1?3:keys.length>10?6:5, rows=Math.ceil(keys.length/cols);schema={cols,rows};
+ keys.forEach((k,i)=>{
+  const r=Math.floor(i/cols), inRow=Math.min(cols,keys.length-r*cols);
+  const x=((rows-1)/2-r)*CELL*1.12, z=(i%cols-(inRow-1)/2)*CELL;
+  const plate=new THREE.Mesh(rbox(CELL*1.05,.2,CELL*.94,.09),new THREE.MeshBasicMaterial({color:0x1a2436}));root.add(plate);plate.position.set(x,-.15,z);
+  const g=group(root,x+.35,0,z);make[k](g);
+  anim.labels.push({k,p:new THREE.Vector3(x-2.05,.1,z)});
+ });
+}
+
+function puffTexture(){
+ const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+ for(let i=0;i<46;i++){const an=Math.random()*6.3,d=Math.random()*19,x=32+Math.cos(an)*d,y=32+Math.sin(an)*d,rr=4+Math.random()*9,r=g.createRadialGradient(x,y,0,x,y,rr);r.addColorStop(0,'rgba(255,255,255,'+(.08+Math.random()*.3).toFixed(2)+')');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}
+ return new THREE.CanvasTexture(c);
+}
+/* ---------- Egzoz dumanı ve patlatma ---------- */
+let puffTex=null, popCount=0, popQueue=[], smokeAcc=0, flameT=0, wasPedal=false, peak=0;
+const fireLight=new THREE.PointLight(0xff8a2a,0,14,1.5);scene.add(fireLight);
+function buildExhaustFx(){
+ if(isEV()||!anim.tail)return;
+ puffTex??=puffTexture();
+ const sprite=(color,blend)=>{const m=new THREE.Sprite(new THREE.SpriteMaterial({map:puffTex,color,transparent:true,opacity:0,depthWrite:false,blending:blend}));m.raycast=()=>{};root.add(m);return m};
+ for(let i=0;i<220;i++)anim.smoke.push({s:sprite(0xc4ccd8,THREE.NormalBlending),age:9,life:1,v:new THREE.Vector3(),o:0,z:1});
+ anim.flame=[0,1,2].map(i=>sprite([0xfff3c0,0xff9a20,0xff4a10][i],THREE.AdditiveBlending));
+}
+function puff(n,dark,power){
+ const diesel=eng.fuel==='diesel';
+ for(const p of anim.smoke){
+  if(!n)break;if(p.age<p.life)continue;n--;
+  p.age=0;p.life=1.6+Math.random()*1.4;p.o=dark?.75:(diesel?.24+.3*load:.18+.24*load);p.z=(.7+Math.random()*.6)*(carView?1:.4);
+  p.s.material.color.setHex(dark?0x4a4d55:diesel?(load>.4?0x656a73:0x9097a3):0xc9d2de);p.s.material.rotation=Math.random()*6.3;
+  p.s.position.set(...anim.tail);p.s.position.x+=Math.random()*.3;
+  p.v.set(3+power*12+Math.random()*4,(Math.random()-.35)*3,(Math.random()-.5)*4).multiplyScalar(carView?1:.45);
+ }
+}
+function exhaustFx(dt){
+ fireLight.intensity=0;
+ if(!anim.flame)return;
+ const [,mx]=LIM();
+ if(pedal)peak=Math.max(peak,rpm);
+ if(wasPedal&&!pedal&&running&&peak>mx*.5){let t=.05;const n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++){popQueue.push(t);t+=.09+Math.random()*.2}}
+ if(!pedal)peak=0;wasPedal=pedal;
+ popQueue=popQueue.map(t=>t-dt).filter(t=>{if(t>0)return true;popCount++;flameT=.16;puff(9,true,.6);return false});
+ if(running){smokeAcc+=dt*(9+80*load);const n=Math.floor(smokeAcc);smokeAcc-=n;puff(n,false,load)}
+ anim.smoke.forEach(p=>{
+  if(p.age>=p.life){p.s.material.opacity=0;return}
+  p.age+=dt;const u=p.age/p.life;
+  p.v.multiplyScalar(Math.exp(-dt*1.5));p.v.y+=dt*(carView?1.5:.7);p.v.z+=(Math.random()-.5)*dt*7;
+  p.s.position.addScaledVector(p.v,dt);p.s.material.rotation+=dt*.5;
+  p.s.scale.setScalar(p.z+p.age*(3.4+1.5*load)*(carView?1:.4));p.s.material.opacity=p.o*Math.min(1,p.age*9)*Math.max(0,1-u)**1.3;
+ });
+ flameT=Math.max(0,flameT-dt);const f=flameT/.16;
+ anim.flame.forEach((m,i)=>{m.position.set(anim.tail[0]+.4+i*.8,anim.tail[1],anim.tail[2]+(Math.random()-.5)*.25);m.scale.set((2+i*1.2)*(.7+Math.random()*.6),(1.6+i*.5)*(.7+Math.random()*.5),1);m.material.opacity=f});
+ if(f){fireLight.position.set(anim.tail[0]+1,anim.tail[1],anim.tail[2]);fireLight.intensity=60*f}
+}
+
+/* ---------- Arayüz ---------- */
+const FUELS=['all','petrol','diesel','lpg','ev'];
+function fill(sel,items,val){sel.innerHTML='';items.forEach(([v,t])=>sel.add(new Option(t,v)));sel.value=val}
+const inFilter=e=>fuelF==='all'||e.fuel===fuelF;
+function selects(){
+ const list=ENGINES.filter(inFilter);
+ if(!list.includes(eng))eng=list[0];
+ year=Math.min(eng.years[1],Math.max(eng.years[0],year));
+ fill($('sLang'),Object.entries(L).map(([k,v])=>[k,v.name]),lang);
+ fill($('sFuel'),FUELS.map(f=>[f,T(f)]),fuelF);
+ const brands=[...new Set(list.map(e=>e.brand))].sort((a,b)=>a==='Togg'?-1:b==='Togg'?1:a.localeCompare(b));
+ fill($('sBrand'),brands.map(b=>[b,b]),eng.brand);
+ fill($('sModel'),list.filter(e=>e.brand===eng.brand).map(e=>[ENGINES.indexOf(e),e.model]),ENGINES.indexOf(eng));
+ fill($('sYear'),Array.from({length:eng.years[1]-eng.years[0]+1},(_,i)=>[eng.years[1]-i,eng.years[1]-i]),year);
+}
+const has=k=>pickables.some(m=>m.userData.part===k);
+function info(){
+ if(selected){$('title').textContent=PN(selected)[0];$('desc').textContent=PN(selected)[1];
+  const ex=isEV()&&{tr:{hcool:'Elektrikli araçta bu sıvı bataryayı, motoru ve inverteri soğutur.',radiator:'Elektrikli araçta batarya ve güç elektroniğinin ısısını atar.',hbatt:'Elektrikli araçta marş motoru yoktur; 12 V akü kontrol sistemlerini ve aksesuarları besler.'},
+   en:{hcool:'In an electric car this coolant cools the battery, motor and inverter.',radiator:'In an electric car it sheds heat from the battery and power electronics.',hbatt:'An electric car has no starter motor; the 12 V battery powers control systems and accessories.'}}[lang]?.[selected];
+  if(ex)$('desc').textContent=ex+(selected==='hbatt'?'':' '+PN(selected)[1].split('. ').slice(1).join('. '))}
+ else{$('title').textContent=eng.brand+' '+eng.model;$('desc').textContent=T('hint')}
+ const wd=T({F:'fwd',L:'fwd',R:'rwd',A:'awd'}[eng.wd]);
+ let rows;
+ if(isEV())rows=[['power',eng.kw+' kW ('+Math.round(eng.kw*1.36)+' PS)'],['battery',eng.kwh+' kWh'],['wd',wd],['fuel',T('ev')],['year',year]];
+ else{const lay=eng.lay, name=lay==='V6'?'V6':`${T('inline')} ${lay.slice(1)}`;
+  rows=[['code',eng.code],['disp',eng.cc+' cm³'],['layout',name],['bore',eng.bore+' × '+eng.stroke+' mm'],['valves',(+lay.slice(1))*eng.vpc+' · '+(eng.vpc===2||eng.sohc?'SOHC':'DOHC')],['inj',T(eng.idi?'indirect':eng.inj)],['fuel',T(eng.fuel)],['asp',T(eng.turbo?'turbo':'na')],['drive',T(eng.drive)],['order',ORDER[lay]],['wd',wd],['year',year]]}
+ $('spec').innerHTML='';
+ rows.forEach(([k,v])=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('strong');a.textContent=T(k);b.textContent=v;if(/^[0-9A-Z]/.test(v))b.dir='ltr';d.append(a,b);$('spec').append(d)});
+ $('note').textContent=hood?T('hoodnote'):(isEV()?'':T('note')+' ')+T('carnote');
+}
+const hoodKeys=()=>[...new Set(anim.labels.map(l=>l.k))];
+function labels(){
+ $('labels').innerHTML='';
+ anim.labels.forEach((l,i)=>{const b=document.createElement('button'),n=document.createElement('b'),t=document.createElement('span');n.textContent=i+1;t.textContent=PN(l.k)[0];b.append(n,t);b.setAttribute('aria-label',PN(l.k)[0]);b.className=l.k===selected?'on':'';b.onclick=()=>select(l.k,false);l.el=b;$('labels').append(b)});
+}
+const lp=new THREE.Vector3();
+function placeLabels(){
+ const w=renderer.domElement.clientWidth,h=renderer.domElement.clientHeight;
+ anim.labels.forEach(l=>{if(!l.el)return;lp.copy(l.p).project(camera);l.el.style.display=lp.z<1&&Math.abs(lp.x)<1&&Math.abs(lp.y)<1?'':'none';l.el.style.left=(lp.x+1)/2*w+'px';l.el.style.top=(1-lp.y)/2*h+'px'});
+}
+function partList(){
+ $('plist').innerHTML='';labels();
+ const keys=hood?[...hoodKeys(),...PK.filter(k=>has(k)&&!hoodKeys().includes(k))]:PK.filter(has);
+ keys.forEach(k=>{const b=document.createElement('button'),i=anim.labels.findIndex(l=>l.k===k);b.textContent=(i<0?'':i+1+'. ')+PN(k)[0];b.dataset.k=k;b.className=k===selected?'on':'';b.onclick=()=>select(k,true);$('plist').append(b)});
+}
+function select(k,fromList){
+ selected=k;paint();info();
+ document.querySelectorAll('#plist button').forEach(b=>b.className=b.dataset.k===k?'on':'');
+ shells.forEach(m=>m.material.opacity=opacityOf(m));
+ anim.labels.forEach(l=>l.el&&(l.el.className=l.k===k?'on':''));
+ if(k&&matchMedia('(max-width:860px)').matches&&fromList)$('info').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function strokeUI(){
+ const ev=isEV();$('strokes').style.display=ev||hood?'none':'';
+ if(hood){$('stxt').textContent=ev&&eng.wd==='R'?PN('emotor')[0]+': '+T('rwd'):'';return}
+ if(ev){$('stxt').textContent=T('evdesc');return}
+ [...$('strokes').children].forEach((b,i)=>{b.className=i===shown?'on':'';b.textContent=L[lang].st[i];b.style.borderBottomColor='#'+COL[i].toString(16).padStart(6,'0')});
+ $('stxt').textContent=L[lang].sd[shown]??'';
+}
+function buttons(){
+ const b=(id,text,on)=>{$(id).textContent=text;$(id).className=on?'on':''};
+ b('bStart',T(running?'stop':'start'),running);b('bXray',T('xray'),xray);b('bSound',T('sound'),soundOn);b('bSlow',T('slow'),slow);
+ b('bCar',T(carView&&!hood?'engview':'carview'),carView&&!hood);b('bHood',T('hood'),hood);$('gasTx').textContent=T('gas');
+ $('colors').style.display=carView&&!hood?'':'none';$('bXray').style.display=hood?'none':'';$('colors').innerHTML='';
+ PAINTS.forEach(c=>{const x=document.createElement('button'),hex='#'+c.toString(16).padStart(6,'0');x.className='sw'+(c===paintColor?' on':'');x.style.background=hex;x.setAttribute('aria-label',hex);x.onclick=()=>{paintColor=c;store.set('ex-paint',c);const p=camera.position.clone(),t=controls.target.clone();build();camera.position.copy(p);controls.target.copy(t);select(selected);buttons()};$('colors').append(x)});
+ $('gears').innerHTML='';(isEV()?[['N',0],['D',1],['R',-1]]:[['N',0],['1',1],['2',2],['3',3]]).forEach(([t,v])=>{const x=document.createElement('button');x.textContent=t;x.className=gear===v?'on':'';x.onclick=()=>{gear=v;buttons()};$('gears').append(x)});
+}
+function text(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+ $('err').textContent=T('err');
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T(e.dataset.t));
+ selects();buttons();info();partList();strokeUI();
+ $('hint').textContent=!hood?T('hint'):lang==='tr'||lang==='en'?T('hoodnote'):BANNER[lang]||BANNER.en;$('hint').className=hood?'warn':'';$('labels').className=hood?'schema':'';$('stage').classList.toggle('schema',hood);
+}
+const LIM=()=>isEV()?[0,16000,2000]:eng.fuel==='diesel'?[820,4800,820]:[850,6500,850];
+function setLimits(){
+ const [mn,mx,v]=LIM();const s=$('rpm');s.min=mn;s.max=mx;s.value=v;base=v;rpm=v;
+ if(isEV()&&gear>1||!isEV()&&gear<0)gear=1;
+}
+function change(){
+ selects();store.set('ex-car',eng.brand+'|'+eng.model);
+ setLimits();build();shown=-1;text();
+}
+$('sLang').onchange=e=>{lang=e.target.value;store.set('ex-lang',lang);text()};
+$('sFuel').onchange=e=>{fuelF=e.target.value;const old=eng;selects();if(eng!==old)change()};
+$('sBrand').onchange=e=>{eng=ENGINES.find(x=>x.brand===e.target.value&&inFilter(x));year=eng.years[1];change()};
+$('sModel').onchange=e=>{eng=ENGINES[+e.target.value];year=eng.years[1];change()};
+$('sYear').onchange=e=>{year=+e.target.value;info()};
+for(let i=0;i<4;i++){const b=document.createElement('button');b.onclick=()=>{running=false;pedal=false;theta=mod(anim.cyl[0].f-360+i*180+(i===2?20:90),720);buttons()};$('strokes').append(b)}
+$('bStart').onclick=()=>{running=!running;if(running)audioStart();buttons()};
+$('bXray').onclick=()=>{xray=!xray;applyXray();select(selected);buttons()};
+$('bSound').onclick=()=>{soundOn=!soundOn;if(soundOn&&running)audioStart();buttons()};
+$('bSlow').onclick=()=>{slow=!slow;buttons()};
+const setView=()=>{xray=!carView;selected=null;build();shown=-1;text()};
+$('bCar').onclick=()=>{carView=hood||!carView;hood=false;setView()};
+$('bHood').onclick=()=>{hood=!hood;carView=hood;setView();if(hood&&matchMedia('(max-width:860px)').matches)$('stage').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('bReset').onclick=()=>{select(null);frame()};
+$('rpm').oninput=e=>{base=+e.target.value};
+// gaz pedalı: basılı tut
+function gas(on){
+ if(on&&!running){running=true;buttons()}
+ if(on){audioStart();if(slow){slow=false;buttons()}}
+ pedal=on;$('bGas').classList.toggle('down',on);
+}
+const g=$('bGas');
+g.addEventListener('pointerdown',e=>{e.preventDefault();g.setPointerCapture(e.pointerId);gas(true)});
+['pointerup','pointercancel','lostpointercapture','blur'].forEach(t=>g.addEventListener(t,()=>pedal&&gas(false)));
+g.addEventListener('contextmenu',e=>e.preventDefault());
+g.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.repeat){e.preventDefault();gas(true)}});
+g.addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='Enter'){e.preventDefault();gas(false)}});
+
+/* ---------- Seçim ---------- */
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
+function pick(e){
+ const r=renderer.domElement.getBoundingClientRect();
+ ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+ ray.setFromCamera(ndc,camera);
+ const hit=ray.intersectObjects(pickables,false).find(h=>!(xray&&h.object.userData.shell));
+ if(hit)return hit.object.userData.part;
+ return ray.intersectObjects(shells,false)[0]?.object.userData.part??null; // içeride bir şey yoksa dış kabuk
+}
+let down=null;
+const el=renderer.domElement,tip=$('tip');
+el.addEventListener('pointerdown',e=>{down=e.isPrimary?[e.clientX,e.clientY]:null;tip.style.display='none'});
+el.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8)select(pick(e));down=null});
+el.addEventListener('pointermove',e=>{
+ if(e.pointerType!=='mouse'||e.buttons)return;
+ const k=pick(e);if(k!==hovered){hovered=k;paint()}
+ el.style.cursor=k?'pointer':'grab';
+ tip.style.display=k?'block':'none';
+ if(k){const r=stage.getBoundingClientRect();tip.textContent=PN(k)[0];tip.style.left=Math.min(e.clientX-r.left+14,r.width-tip.offsetWidth-4)+'px';tip.style.top=(e.clientY-r.top+14)+'px'}
+});
+el.addEventListener('pointerleave',()=>{tip.style.display='none';hovered=null;paint()});
+
+let sized=false;
+new ResizeObserver(()=>{
+ const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+ renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+ if(!sized&&anim){sized=true;frame()}
+}).observe(stage);
+
+camera.aspect=(stage.clientWidth||1)/(stage.clientHeight||1);camera.updateProjectionMatrix();
+renderer.setSize(stage.clientWidth,stage.clientHeight);
+paintColor=+(store.get('ex-paint')??PAINTS[0]);selects();setLimits();build();text();
+const clock=new THREE.Clock();
+renderer.setAnimationLoop(()=>{update(Math.min(clock.getDelta(),.05));controls.update();renderer.render(scene,camera);placeLabels()});
+window.__ex={ENGINES,makeSynth,setX:v=>{xray=v;applyXray();buttons()},get state(){return{running,theta,rpm,selected,carView,hood,pops:popCount,eng:eng.model,n:pickables.length}},anim:()=>anim,camera,THREE};
+</script>
+</body>
+</html>
